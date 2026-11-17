@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.57.1
+// @version      2.57.2
 // @description  Adds a Mobile Phone link to Torn's sidebar that opens a mobile phone with seven game apps and a Legends folder for Legend of Aethra (a separate, optional game script): Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online) and Flappy Torn. Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -423,11 +423,18 @@
     try { document.dispatchEvent(new CustomEvent('aethra:volume', { detail: JSON.stringify({ volume: volume }) })); } catch (e) {}   // Legend of Aethra follows the slider
     if (save) store.set('volume', volume);
   }
+  // The phone's audio. Wakes it from any stopped state: 'suspended' (the browser's autoplay rule) and also
+  // 'interrupted', which iPhones and iPads use when another game's sound (Legend of Aethra's) took the speaker.
+  // A closed one is replaced.
+  function ac() {
+    if (!audioCtx || audioCtx.state === 'closed') { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    if (audioCtx.state !== 'running') { try { const r = audioCtx.resume(); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
+    return audioCtx;
+  }
   function tone(freq, dur, type, gain, slideTo) {
     if (muted) return;
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      ac();
       const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
       o.type = type || 'sine';
       o.frequency.setValueAtTime(freq, t);
@@ -689,7 +696,7 @@
   };
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { laGame: 1, pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
-  const VERSION = '2.57.1';
+  const VERSION = '2.57.2';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -962,6 +969,8 @@
 
   const root = document.createElement('div');
   root.id = 'ta-root'; root.className = 'ta-root'; root.hidden = true;
+  // iPhones and iPads only let sound start from a tap: every tap or key in the phone wakes its audio if it was stopped
+  ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { root.addEventListener(ev, function () { if (audioCtx && audioCtx.state !== 'running' && !muted) ac(); }, { capture: true, passive: true }); });
   root.innerHTML =
     '<div class="ta-backdrop"></div>' +
     '<div class="ta-phone" role="dialog" aria-label="Torn Arcade Mobile Phone" tabindex="-1">' +
@@ -12244,8 +12253,7 @@
       musicStop();
       if (!want) return;
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        ac();
       } catch (e) { return; }
       MUS.name = want; MUS.song = getSong(want);
       MUS.bus = makeBus(audioCtx, outFor(audioCtx), MUS.song.s);
@@ -21327,8 +21335,7 @@
     function musicStart() {
       if (MUS.timer || !musicOn()) return;
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        ac();
         const c = audioCtx, gr = musicGraph(c, outFor(c));
         MUS.bus = gr.bus; MUS.mel = gr.mel; MUS.next = c.currentTime + 0.15; MUS.bar = 0;
         MUS.timer = setInterval(musicTick, 250); musicTick();

@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.57.2 — 2026-11-17
+### Fixed
+- Sound in the phone's games no longer goes silent after playing Legend of Aethra on an iPhone or iPad. When Aethra took the speaker, iOS left the phone's sound "interrupted", and the phone only knew how to wake it from "suspended". It now wakes from any stopped state, on the next sound or the next tap or key in the phone.
+
 ## 2.57.1 — 2026-11-15
 ### Changed
 - New illustrated app icons for Legend of Aethra (four Crystals around a sword) and the Aethra Soundtrack (a crystal harp), on the home screen's Legends folder too.
