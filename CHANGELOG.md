@@ -8,6 +8,11 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.60.1 — 2026-12-03
+### Changed
+- Tornie Triad: better choices when a game ends. Against the computer: **Rematch** (same hand and kind of game), switch between **Real Game** and **Practice Game**, **Random hand**, **Card Log** and **Change hand**. If a Real Game cost you a card from your hand, you're asked to pick a new one. Against another player: **Rematch** (sends them a Practice Game invite), **Online games** and **Change hand**.
+- Tornie Triad: play tokens are only for games against the computer. Real Games against other players are free (still 1 a day with the same player). Needs server 1.11.1.
+
 ## 2.60.0 — 2026-12-03 (server 1.11.0)
 ### Added
 - **Tornie Triad card codes.** The Dev app can make a signed code for up to 10 Tornie Triad cards (any cards, Mythicals too), for one Torn ID, with an optional end date and message. Players redeem it in Settings → Redeem code or in Tornie Triad's Card Log (Online play needed). The server checks the signature, that the code is theirs and that it hasn't been used, then adds the cards.

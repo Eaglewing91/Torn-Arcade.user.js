@@ -153,7 +153,7 @@ async function playOut(id, toks) {
     await sleep(200);
     r = await call('POST', '/v1/triad/games/' + pid + '/join', { hand: [15, 18, 20, 30, 180] }, B); check('join starts the game', r.status === 200 && r.body.game.status === 'active' && r.body.game.you === 'r', r.body);
     const wv = await wait; check('the host hears at once (long poll)', wv.body.game.status === 'active' && Date.now() - t0 < 5000);
-    check('both pay 1 token', (await call('GET', '/v1/triad/me', null, A)).body.p.tokens === tA - 1 && (await call('GET', '/v1/triad/me', null, B)).body.p.tokens === tB - 1);
+    check('games between players cost no tokens', (await call('GET', '/v1/triad/me', null, A)).body.p.tokens === tA && (await call('GET', '/v1/triad/me', null, B)).body.p.tokens === tB);
     r = await call('GET', '/v1/inbox', null, wv.body.game.turn === 'b' ? A : B); check('your turn shows in the inbox', r.body.turns.some(x => x.game === 'triad' && x.id === pid), r.body);
     r = await call('POST', '/v1/triad/games/' + pid + '/move', { hi: 0, cell: 0 }, wv.body.game.turn === 'b' ? B : A); check('not your turn', r.status === 400 && r.body.error === 'not_your_turn');
     g = await playOut(pid, [{ side: 'b', tok: A }, { side: 'r', tok: B }]);

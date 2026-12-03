@@ -2,7 +2,7 @@
 // the computer, games between two players, Send Card and the Tornie Triad leaderboards. Verified players only.
 // The server is in charge of everything worth winning: it keeps every collection, deals every computer hand, checks
 // every card placed (with the same rules engine as the phone, triad-engine.js) and moves cards between players.
-// - Real Game: costs 1 play token. The winner picks one of the loser's 5 cards, face down. A draw moves nothing.
+// - Real Game: against the computer it costs 1 play token; against another player it's free. The winner picks one of the loser's 5 cards, face down. A draw moves nothing.
 //   A player with only 5 cards keeps them. Practice Game: free, no cards change hands, a little XP for a win.
 // - Games between two players: invite by Torn ID, or Quick match. 1 Real Game a day with the same opponent.
 //   45 seconds a turn: when time runs out a card is played for that player, up to 3 times; the 4th time they lose.
@@ -351,11 +351,12 @@ async function begin(g) {
   for (const s of who) { const p = await load(s.acc); if (!p) return 'Both players need to open Tornie Triad first.'; newDay(p); P.push(p); }
   if (d.real) {
     if (await playedToday(who[0].acc, who[1].acc)) return 'You two have already played a Real Game today. Try again after the new Torn day.';
-    for (let i = 0; i < 2; i++) { if (busyReal(who[i].acc) && busyReal(who[i].acc) !== g) return who[i].name + ' is already in a Real Game.'; if (P[i].free + P[i].bonus < 1) return who[i].name + ' has no play tokens left today.'; }
+    for (let i = 0; i < 2; i++) if (busyReal(who[i].acc) && busyReal(who[i].acc) !== g) return who[i].name + ' is already in a Real Game.';
   }
   const hands = [];
   for (let i = 0; i < 2; i++) { const h = handFrom(P[i], who[i].hand, d.R); if (!h) return who[i].name + '\'s hand is no longer in their collection.'; hands.push(h); }
-  if (d.real) { for (let i = 0; i < 2; i++) spend(P[i]); const p = pair(who[0].acc, who[1].acc); await db.q('INSERT INTO triad_pvp_days (day, lo, hi) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [today(), p[0], p[1]]); }
+  // games between players cost no play tokens; a Real Game is remembered so the same two play only one a day
+  if (d.real) { const p = pair(who[0].acc, who[1].acc); await db.q('INSERT INTO triad_pvp_days (day, lo, hi) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [today(), p[0], p[1]]); }
   for (let i = 0; i < 2; i++) { who[i].rank = E.rankOf(P[i].xp); await store(who[i].acc, P[i]); }
   d.S = E.newGame(hands[0], hands[1], d.R); d.status = 'active'; d.public = false; g.waitSince = Date.now(); bump(g);
   return '';
@@ -439,7 +440,6 @@ async function route(req, res, url, c) {
       const P = await load(me.id); if (!P) return c.fail(res, 400, 'no_profile', 'Open Tornie Triad first.');
       const R = cleanRules(b.rules), real = !!b.real, to = Number(b.to) || 0;
       if (!handFrom(P, b.hand, R)) return c.fail(res, 400, 'bad_hand', 'Pick 5 cards from your collection.');
-      if (real && P.free + P.bonus < 1) { newDay(P); if (P.free + P.bonus < 1) return c.fail(res, 400, 'no_tokens', 'No play tokens left. 10 free tokens come every Torn day.'); }
       if (b.quick) {
         let wait = null;
         live.forEach(function (g) { const d = g.d; if (!wait && d.kind === 'pvp' && d.status === 'lobby' && d.public && !!d.real === real && d.seats[0].acc !== me.id && d.seats[1].st === 'open') wait = g; });

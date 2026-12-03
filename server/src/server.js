@@ -12,7 +12,7 @@ const saves = require('./saves');
 const triad = require('./triad');
 
 const PORT = Number(process.env.PORT) || 8080;
-const VERSION = '1.11.0';
+const VERSION = '1.11.1';
 // The 2.40 fresh start: scores and cloud saves for every game except Tornies must come from Torn Arcade 2.40.0 or later
 // (older copies still hold the scores from before the reset).
 const MIN_SCRIPT = [2, 40, 0];

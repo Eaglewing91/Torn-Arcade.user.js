@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.60.0
+// @version      2.60.1
 // @description  Adds a Mobile Phone link to Torn's sidebar that opens a mobile phone with seven game apps and a Legends folder for Legend of Aethra (a separate, optional game script): Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online) and Flappy Torn. Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -705,7 +705,7 @@
   };
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { laGame: 1, pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
-  const VERSION = '2.60.0';
+  const VERSION = '2.60.1';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -2992,7 +2992,7 @@
   /* ================= Tornie Triad (the phone app) =================
      Offline (Online play off, or not verified): Practice Games against the computer on this device, with every Tornie
      as a card. Online (verified): the Torn Arcade server keeps your collection and runs every game, so cards, tokens,
-     XP and the leaderboards can't be faked. Real Games (1 play token, the winner takes a card), Practice Games, games
+     XP and the leaderboards can't be faked. Real Games (the winner takes a card; 1 play token against the computer, free against players), Practice Games, games
      against other players, the Card Log, the loyalty calendar and Send Card. Requests go only to the Torn Arcade
      server, and only when you tap something (plus live updates while you're in a game with another player). */
   (function () {
@@ -3072,6 +3072,7 @@
       '.ta-ttd-end{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(330px,92%);text-align:center;padding:16px 12px;background:#0b1015f2;border:1px solid #233140;border-radius:12px;box-shadow:0 20px 60px #000c}',
       '.ta-ttd-end h2{font:700 40px ' + FONT_N + ';margin:0}', '.ta-ttd-end p{color:var(--dim);margin:2px 0 8px}', '.ta-ttd-end .ta-ttd-row{justify-content:center}',
       '.ta-ttd-spoils{display:flex;gap:4px;justify-content:center;margin:6px 0;--c:54px}', '.ta-ttd-spoils .ta-ttd-card.got{box-shadow:0 0 0 3px #fff,0 0 18px var(--blue)}', '.ta-ttd-spoils .ta-ttd-card.dim{opacity:.35}',
+      '.ta-ttd-endb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}', '.ta-ttd-endb button:first-child{grid-column:1/-1}',
       '.ta-ttd-endh{font:700 15px ' + FONT_N + ';letter-spacing:.3px;margin-top:4px}',
       // sheets: Card Log, a card, the loyalty calendar, Online games
       '.ta-ttd-sheet{position:absolute;inset:0;z-index:10;background:#090d12;display:flex;flex-direction:column;padding:10px;gap:8px;overflow:hidden}',
@@ -3107,7 +3108,7 @@
           '<div class="ta-ttd-rules" data-t="chips"></div>' +
           '<div class="ta-ttd-hand b" data-t="hb"><div class="ta-ttd-cards"></div><div class="ta-ttd-who">You</div></div>' +
         '</div>' +
-        '<div class="ta-ttd-end" data-t="end" hidden><h2></h2><p></p><div class="ta-ttd-endh"></div><div class="ta-ttd-spoils" data-t="spoils"></div><div class="ta-ttd-row"><button type="button" class="ta-ttd-go" data-t="again">Play again</button><button type="button" data-t="change">Change hand</button></div></div>' +
+        '<div class="ta-ttd-end" data-t="end" hidden><h2></h2><p></p><div class="ta-ttd-endh"></div><div class="ta-ttd-spoils" data-t="spoils"></div><div class="ta-ttd-endb" data-t="endb"></div></div>' +
         '<div class="ta-ttd-sheet" data-t="sheet" hidden><div class="ta-ttd-shead"><h3></h3><button type="button" data-t="close">Close</button></div><div class="ta-ttd-note" data-t="sp"></div><div class="ta-ttd-sbody" data-t="sb"></div></div>' +
       '</div>', '');
     const box = $(panel, '.ta-ttd'), q = function (k) { return $(box, '[data-t="' + k + '"]'); };
@@ -3346,8 +3347,15 @@
         else { h = (sp.by === G.you ? 'You won ' : 'You lost ') + E.card(sp.n).name; cards = (sp.shown || [sp.n]).map(function (n, i) { return cardHTML(n, sp.by === G.you ? 'r' : 'b', i === sp.idx ? 'got ta-ttd-flip' : 'dim'); }).join(''); }
       }
       $(end, '.ta-ttd-endh').textContent = h; q('spoils').innerHTML = cards;
-      const pending = G.real && sp && sp.n === null && !sp.safe;
-      q('again').hidden = pending || G.kind === 'pvp'; q('change').textContent = G.kind === 'pvp' ? 'Done' : 'Change hand'; q('change').hidden = pending && sp.by === G.you;
+      // what next: the same game again, the other kind of game, a fresh random hand, or back to your cards
+      const pick = G.real && sp && sp.n === null && !sp.safe && sp.by === G.you, on = online(), tok = on ? ME.p.tokens : 0, B = function (e, t, cls) { return '<button type="button" data-e="' + e + '" class="' + (cls || '') + '">' + t + '</button>'; };
+      let btns = '';
+      if (pick) btns = '';
+      else if (G.kind === 'pvp') btns = B('rematch', 'Rematch ' + esc(them) + (G.real ? ' · Practice' : ''), 'ta-ttd-go') + B('lobby', '⚔️ Online games') + B('hand', 'Change hand');
+      else if (G.real) btns = B('again', tok ? 'Rematch · 🎟 1' : 'No tokens left', 'ta-ttd-real') + B('switch', 'Practice Game') + B('random', 'Random hand') + (on ? B('log', '📖 Card Log') : '') + B('hand', 'Change hand');
+      else btns = B('again', 'Rematch', 'ta-ttd-go') + (on ? B('switch', tok ? 'Real Game · 🎟 1' : 'No tokens left', 'ta-ttd-real') : '') + B('random', 'Random hand') + B('hand', 'Change hand');
+      q('endb').innerHTML = btns;
+      [].forEach.call(q('endb').querySelectorAll('button'), function (b) { if (/No tokens/.test(b.textContent)) b.disabled = true; });
       later(function () { end.hidden = false; }, fresh === false ? 0 : 600);
       if (online()) mePull();
     };
@@ -3358,9 +3366,34 @@
       if (r.status !== 200) return toast('Try again', false);
       adopt(r.body.game); snd.get(); ending(false);
     });
-    q('again').addEventListener('click', function () { sfx.click(); if (G && G.local) localGame(); else if (G) srvStart(G.real); });
     const toStart = function () { stopTimers(); polling++; G = null; busy = false; show('start'); drawPick(); };
-    q('change').addEventListener('click', function () { sfx.click(); toStart(); });
+    // Is your hand still all yours? (after a Real Game you may have lost one of its cards)
+    const handOk = function () { if (P.rules.random) return true; if (P.deck.length !== 5) return false; if (!online()) return true; const k = {}; return P.deck.every(function (n) { k[n] = (k[n] || 0) + 1; return (ME.p.cards[n] || 0) >= k[n]; }); };
+    const again = async function (real, fresh) {
+      if (G && G.local && !online()) { if (fresh) random5(); return localGame(); }
+      if (online()) await mePull();
+      if (fresh) random5();
+      if (!handOk()) { toStart(); q('note').textContent = 'A card from your hand was lost. Pick a new one, or tap Random 5.'; return; }
+      if (online()) srvStart(real); else localGame();
+    };
+    q('endb').addEventListener('click', async function (e) {
+      const b = e.target.closest('[data-e]'); if (!b || !G || busy) return;
+      const a = b.dataset.e, was = G; sfx.click();
+      if (a === 'again') again(was.real, false);
+      else if (a === 'switch') again(!was.real, false);
+      else if (a === 'random') again(was.real, true);
+      else if (a === 'hand') toStart();
+      else if (a === 'log') { toStart(); logView = 'all'; showLog(); }
+      else if (a === 'lobby') { toStart(); showPvp(); }
+      else if (a === 'rematch') {
+        const opp = was.seats[was.you === 'b' ? 1 : 0];
+        if (online()) await mePull();
+        if (!handOk()) { toStart(); q('note').textContent = 'A card from your hand was lost. Pick a new one first.'; return; }
+        b.disabled = true;
+        const r = await req('POST', '/pvp', { to: opp.tornId, real: false, hand: P.deck, rules: was.R });
+        toStart(); showPvp(r.status === 200 ? 'Rematch invite sent to ' + opp.name + '.' : errText(r));
+      }
+    });
     q('menu').addEventListener('click', function () {
       sfx.click();
       if (G && !G.local && !G.result && G.real) return sheetMsg('Leave this game?', 'Leaving a Real Game counts as a loss.', '<div class="ta-ttd-row"><button type="button" data-s="resign">Leave and lose</button><button type="button" data-s="stay">Keep playing</button></div>');
@@ -3385,7 +3418,7 @@
     };
     const showCal = function (got) {
       const p = ME.p;
-      sheet('cal', 'Play tokens · ' + p.tokens, 'A Real Game costs 1. ' + ECO.FREE + ' free every Torn day, plus loyalty tokens (hold up to ' + ECO.BONUS_CAP + ').',
+      sheet('cal', 'Play tokens · ' + p.tokens, 'A Real Game against the computer costs 1; games against players are free. ' + ECO.FREE + ' free every Torn day, plus loyalty tokens (hold up to ' + ECO.BONUS_CAP + ').',
         (got || '') + (p.claimed ? '' : '<div class="ta-ttd-row"><button type="button" class="ta-ttd-go" data-s="claim">Claim day ' + p.day + '</button></div>') + calHTML());
     };
     const spares = function (t) { return E.tiersOf(E.pool(true))[t].reduce(function (a, n) { return a + Math.max(0, (ME.p.cards[n] || 0) - 1); }, 0); };
@@ -3412,8 +3445,8 @@
     let lobbyData = null;
     const showPvp = async function (msg) {
       const real = P.pvpReal;
-      const head = '<div class="ta-ttd-tabs"><button type="button" data-s="pr" data-v="1" class="' + (real ? 'on' : '') + '">Real Game · 🎟 1</button><button type="button" data-s="pr" data-v="0" class="' + (real ? '' : 'on') + '">Practice Game</button></div>' +
-        '<div class="ta-ttd-note">Uses your hand and rules from the start screen. 1 Real Game a day with the same player.</div>' +
+      const head = '<div class="ta-ttd-tabs"><button type="button" data-s="pr" data-v="1" class="' + (real ? 'on' : '') + '">Real Game</button><button type="button" data-s="pr" data-v="0" class="' + (real ? '' : 'on') + '">Practice Game</button></div>' +
+        '<div class="ta-ttd-note">Uses your hand and rules from the start screen. No play tokens needed. 1 Real Game a day with the same player.</div>' +
         '<div class="ta-ttd-row"><input type="number" data-s="inv" placeholder="Torn ID" min="1"><button type="button" class="ta-ttd-go" data-s="invite">Invite</button><button type="button" data-s="quick">Quick match</button></div>' +
         (msg ? '<div class="ta-ttd-note" style="color:#ffd27a">' + esc(msg) + '</div>' : '');
       sheet('pvp', 'Online', '', head + '<div class="ta-ttd-note">Loading…</div>');
