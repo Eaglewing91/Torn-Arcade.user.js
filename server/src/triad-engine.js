@@ -16,7 +16,7 @@ const TRIAD_DATA = 'Pawsprout,3,3434,2;Brambark,3,5456,5;Grimthorn,3f,7666,8;Kin
     });
     const card = function (n) { return DEX[n - 1]; };
     const TIER_ORDER = ['1', '2', '3', '4', '5', 'UR', 'M'];
-    const RANKS = [['Rookie', 0], ['Pickpocket', 15], ['Hustler', 40], ['Dealer', 80], ['Enforcer', 140], ['Fixer', 220], ['Lieutenant', 320], ['Underboss', 450], ['Kingpin', 620], ['Legend', 850]];
+    const RANKS = [['Rookie', 0], ['Pickpocket', 75], ['Hustler', 200], ['Dealer', 400], ['Enforcer', 700], ['Fixer', 1100], ['Lieutenant', 1600], ['Underboss', 2250], ['Kingpin', 3100], ['Legend', 4250]];
     const rankOf = function (xp) { let r = 0; RANKS.forEach(function (x, i) { if (xp >= x[1]) r = i; }); return r; };
     // what an opponent of each rank brings (tier odds in %) and how well it plays (0 careless .. 3 thinks a move ahead)
     const OPP = [

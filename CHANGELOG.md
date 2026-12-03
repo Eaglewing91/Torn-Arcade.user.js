@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.66.1 — 2026-12-03 (server)
+### Changed
+- **Tornie Triad ranks need 5 times the XP:** Pickpocket 75, Hustler 200, Dealer 400, Enforcer 700, Fixer 1,100, Lieutenant 1,600, Underboss 2,250, Kingpin 3,100, Legend 4,250. Your XP is kept; your rank is worked out again from it.
+
 ## 2.66.0 — 2026-12-03
 ### Added
 - **Tornie Triad main menu:** a title screen with your rank and XP, tokens, cards collected and daily reward, and big buttons for Play the computer, Play online, Card Log, Daily reward, Leaderboards, How to play and Ranks. The hand picker has a Menu button back to it.

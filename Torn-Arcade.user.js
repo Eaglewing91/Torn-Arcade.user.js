@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.66.0
+// @version      2.66.1
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -688,7 +688,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1, scores: 1, artT: 1, artC: 1, artR: 1, dev: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.66.0';
+  const VERSION = '2.66.1';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -4672,7 +4672,7 @@ requestAnimationFrame(frame);
     });
     const card = function (n) { return DEX[n - 1]; };
     const TIER_ORDER = ['1', '2', '3', '4', '5', 'UR', 'M'];
-    const RANKS = [['Rookie', 0], ['Pickpocket', 15], ['Hustler', 40], ['Dealer', 80], ['Enforcer', 140], ['Fixer', 220], ['Lieutenant', 320], ['Underboss', 450], ['Kingpin', 620], ['Legend', 850]];
+    const RANKS = [['Rookie', 0], ['Pickpocket', 75], ['Hustler', 200], ['Dealer', 400], ['Enforcer', 700], ['Fixer', 1100], ['Lieutenant', 1600], ['Underboss', 2250], ['Kingpin', 3100], ['Legend', 4250]];
     const rankOf = function (xp) { let r = 0; RANKS.forEach(function (x, i) { if (xp >= x[1]) r = i; }); return r; };
     // what an opponent of each rank brings (tier odds in %) and how well it plays (0 careless .. 3 thinks a move ahead)
     const OPP = [
