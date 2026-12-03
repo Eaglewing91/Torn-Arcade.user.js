@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.63.2
+// @version      2.63.3
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -688,7 +688,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.63.2';
+  const VERSION = '2.63.3';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -1046,6 +1046,9 @@
     '.ta-deck .ta-ttd-cards{flex-direction:column;align-items:center;min-height:0}',
     '.ta-deck .ta-ttd-cards .ta-ttd-card+.ta-ttd-card{margin-left:0;margin-top:calc(var(--c) * -.55)}',
     '.ta-deck .ta-ttd-cards .ta-ttd-card{isolation:isolate}',
+    '.ta-deck .ta-ttd-deck{--c:clamp(62px,15cqh,170px)}',
+    '.ta-deck .ta-ttd-pick,.ta-deck .ta-ttd-logg{--c:clamp(62px,12cqh,140px);gap:10px}',
+    '.ta-deck .ta-ttd-spoils{--c:clamp(54px,12cqh,130px)}', '.ta-deck .ta-ttd-end{width:min(720px,92%)}',
     '.ta-deck .ta-ttd-card.sel{transform:translateX(-12px)!important}',
     '.ta-deck .ta-ttd-hand.r .ta-ttd-card.sel{transform:translateX(12px)!important}',
     /* Tornies: the Deck's own controls replace the game's on-screen pad */

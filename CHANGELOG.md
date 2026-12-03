@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.63.3 — 2026-12-03
+### Changed
+- Tornie Triad on the Torn Deck: bigger cards on the hand picker, in the Card Log and on the end-of-game screen. They now grow with the screen.
+
 ## 2.63.2 — 2026-12-03
 ### Changed
 - **New Torn Deck home screen**, laid out like a console: the game you last played (or the one you pick) shown big with Play and Leaderboards, your nine games in a row below, and the Art Packs underneath. Arrow keys or the D-pad move along the row, A or Enter plays. Leaderboards, Settings, the clock and Lock are along the top. The phone keeps its own home screen.
