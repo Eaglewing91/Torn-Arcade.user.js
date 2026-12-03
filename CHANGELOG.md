@@ -8,6 +8,12 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.64.0 — 2026-12-03
+### Added
+- **Quick Menu** on the Torn Deck's Menu button: Resume, Home, All settings and Lock, plus Sound, Volume, Full screen and Torn Deck switches. The open game pauses while it shows; B closes it.
+- **Settings on the Torn Deck** use the whole screen: tabs along the top (General, Notifications, Online, Games, Tornies, Data, About) with the options in two columns.
+- **Gamepad control for Settings and the Quick Menu:** the D-pad moves a highlight, A presses or switches, left and right move the volume slider, L and R change tabs, B goes back.
+
 ## 2.63.3 — 2026-12-03
 ### Changed
 - Tornie Triad on the Torn Deck: bigger cards on the hand picker, in the Card Log and on the end-of-game screen. They now grow with the screen.

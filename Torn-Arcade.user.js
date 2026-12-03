@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.63.3
+// @version      2.64.0
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -687,8 +687,8 @@
   ];
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
-  const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.63.3';
+  const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
+  const VERSION = '2.64.0';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -1000,6 +1000,29 @@
     '.ta-dkh-foot b{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 4px;border-radius:999px;background:#2c2f36;color:#fff;margin-right:4px;font-size:.9em}',
     '.ta-dkh-foot span:last-child{margin-left:auto}',
     '.ta-dkc .ta-dkh-add{display:none}',
+    /* Settings on the Torn Deck: tabs and two columns, and a highlight that the D-pad moves */
+    '.ta-land .ta-panel[data-game="settings"].ta-on{display:block}',
+    '.ta-dkset-tabs{display:none}',
+    '.ta-deck .ta-dkset-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:3;padding:4px 2px 10px;background:var(--bg)}',
+    '.ta-dkset-tabs button{appearance:none;margin:0;cursor:pointer;padding:8px 14px;border-radius:999px;border:1px solid #2a3340;background:#121922;color:#9aa7b8;font:700 13px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}',
+    '.ta-dkset-tabs button.ta-on{background:#9ccc3c;border-color:#9ccc3c;color:#10140a}',
+    '.ta-dkset-tabs small{margin-left:auto;color:#8b929c;font-size:11px}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-dkhide{display:none}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-group>h3{display:none}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:none;border:0;box-shadow:none}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-list>*{background:var(--panel);border:1px solid var(--line);border-radius:12px}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-list>:is(:has(.ta-themes,.ta-walls,.ta-cheat,.ta-tos,.ta-keycmp,.ta-keyopt),.ta-about){grid-column:1 / -1}',
+    '.ta-deck .ta-panel[data-game="settings"] :focus,.ta-dkq :focus{outline:2px solid #9ccc3c;outline-offset:2px}',
+    /* Quick Menu (the Deck's Menu button) */
+    '.ta-dkq{position:absolute;inset:0;z-index:75;display:flex;justify-content:flex-end;background:rgba(0,0,0,.45)}', '.ta-dkq[hidden]{display:none}',
+    '.ta-dkq-box{width:min(400px,92%);height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px;background:#0b0e12f5;border-left:1px solid #262c34;color:#e8eaed;font:14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;animation:ta-dkq .16s ease-out}',
+    '@keyframes ta-dkq{from{transform:translateX(30px);opacity:0}}',
+    '.ta-dkq-box h3{margin:0 0 2px;font:800 18px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;justify-content:space-between;align-items:baseline}', '.ta-dkq-box h3 small{font-size:11px;font-weight:600;color:#8b929c}',
+    '.ta-dkq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}',
+    '.ta-dkq-grid button{appearance:none;margin:0;cursor:pointer;height:52px;border-radius:10px;border:1px solid #2a3038;background:#141920;color:#e8eaed;font:700 14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}', '.ta-dkq-grid button:hover{border-color:#4a525c}',
+    '.ta-dkq-grid button.ta-dkq-go{background:#9ccc3c;border-color:#9ccc3c;color:#10140a}',
+    '.ta-dkq-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:#141920;border:1px solid #1f252d}',
+    '.ta-dkq-row input[type=range]{flex:1;accent-color:#9ccc3c}', '.ta-dkq-row b{font-weight:700}', '.ta-dkq-row span{color:#9aa1ab;font-size:12px;min-width:36px;text-align:right}',
     /* the controls */
     '.ta-deck .ta-dk{display:flex;flex:none;width:var(--ss);height:100%;flex-direction:column;align-items:center;justify-content:space-evenly;padding:calc(var(--b) * .4) 0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}',
     '.ta-dk-top{display:flex;gap:8px;align-items:center}',
@@ -1194,7 +1217,7 @@
     const b = e.target.closest('[data-dk]'); if (!b || !win.contains(b)) return;
     const a = b.dataset.dk; sfx.click();
     if (a === 'home') { if (current) goHome(); }
-    else if (a === 'menu') { if (current !== 'settings') openApp('settings'); else goHome(); }
+    else if (a === 'menu') dkQOpen();
     else if (a === 'full') dkFull(!root.classList.contains('ta-dkfull'));
     else if (a === 'lock') closeArcade();
   });
@@ -1224,7 +1247,7 @@
     '<div class="ta-dkh-h">Your games<small>' + GAMES.length + ' games</small></div>' +
     '<div class="ta-dkh-row">' + GAMES.map(function (a, i) { return '<button type="button" class="ta-dkh-tile" data-i="' + i + '">' + appIcon(a) + '<span>' + a.name + '</span></button>'; }).join('') + '</div>' +
     '<div class="ta-dkh-add">' + ART_APPS.concat([DEV_APP]).map(function (a) { return '<button type="button" data-open="' + a.id + '"' + (a.id === 'dev' ? ' hidden' : '') + '><span class="ta-ricon" style="background:linear-gradient(160deg,' + a.bg[0] + ',' + a.bg[1] + ')">' + appArt(a) + '</span>' + a.name + '</button>'; }).join('') + '</div>' +
-    '<div class="ta-dkh-foot"><span><b>◀ ▶</b>Choose</span><span><b>A</b>Play</span><span><b>Menu</b>Settings</span><span>Torn Arcade v' + VERSION + '</span></div>';
+    '<div class="ta-dkh-foot"><span><b>◀ ▶</b>Choose</span><span><b>A</b>Play</span><span><b>Menu</b>Quick Menu</span><span>Torn Arcade v' + VERSION + '</span></div>';
   $(root, '.ta-screen').appendChild(dkHome);
   let dkSel = Math.max(0, GAMES.findIndex(function (a) { return a.id === store.get('lastGame', 'pocket'); }));
   function dkBest(id) {
@@ -1261,6 +1284,92 @@
     if (k === 'ArrowLeft' || k === 'ArrowRight') { dkHero(dkSel + (k === 'ArrowLeft' ? -1 : 1)); try { sfx.click(); } catch (x) {} return true; }
     if (k === ' ' || k === 'Enter') { openApp(GAMES[dkSel].id); return true; }
     return false;
+  }
+  /* Torn Deck Quick Menu: the Deck's Menu button. The open game pauses while it shows. */
+  const dkQ = document.createElement('div');
+  dkQ.className = 'ta-dkq'; dkQ.hidden = true;
+  $(root, '.ta-screen').appendChild(dkQ);
+  function dkQRender() {
+    dkQ.innerHTML = '<div class="ta-dkq-box"><h3>Quick Menu<small>B to close</small></h3>' +
+      '<div class="ta-dkq-grid"><button type="button" class="ta-dkq-go" data-q="close">' + (current ? 'Resume' : 'Close') + '</button><button type="button" data-q="home">Home</button><button type="button" data-q="settings">All settings</button><button type="button" data-q="lock">Lock</button></div>' +
+      '<div class="ta-dkq-row"><b>Sound</b><button type="button" class="ta-switch' + (muted ? '' : ' ta-on') + '" data-q="sound" aria-label="Sound"></button></div>' +
+      '<div class="ta-dkq-row"><b>Volume</b><input type="range" min="0" max="100" step="5" value="' + volume + '" data-q="vol" aria-label="Volume"><span>' + volume + '%</span></div>' +
+      '<div class="ta-dkq-row"><b>Full screen</b><button type="button" class="ta-switch' + (root.classList.contains('ta-dkfull') ? ' ta-on' : '') + '" data-q="full" aria-label="Full screen"></button></div>' +
+      '<div class="ta-dkq-row"><b>Torn Deck</b><button type="button" class="ta-switch ta-on" data-q="deck" aria-label="Torn Deck (off: the phone)"></button></div></div>';
+  }
+  function dkQOpen() {
+    if (!dkQ.hidden) return dkQClose();
+    if (current && games[current]) games[current].leave();
+    dkQRender(); dkQ.hidden = false;
+    const f = $(dkQ, '[data-q="close"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function dkQClose(resume) {
+    if (dkQ.hidden) return;
+    dkQ.hidden = true;
+    if (resume !== false && current && games[current]) games[current].enter();
+  }
+  dkQ.addEventListener('click', function (e) {
+    if (e.target === dkQ) { dkQClose(); return; }
+    const b = e.target.closest('button[data-q]'); if (!b) return;
+    const a = b.dataset.q; sfx.click();
+    if (a === 'close') dkQClose();
+    else if (a === 'home') { dkQClose(false); if (current) goHome(); }
+    else if (a === 'settings') { dkQClose(false); openApp('settings'); }
+    else if (a === 'lock') { dkQClose(false); closeArcade(); }
+    else if (a === 'sound') { setMuted(!muted); b.classList.toggle('ta-on', !muted); }
+    else if (a === 'full') { dkFull(!root.classList.contains('ta-dkfull')); b.classList.toggle('ta-on', root.classList.contains('ta-dkfull')); }
+    else if (a === 'deck') { dkQClose(false); store.set('deck', false); sizePhone(); setOrientation(wantsLand(current), false); relayout(); if (current) games[current] && games[current].enter(); }
+  });
+  dkQ.addEventListener('input', function (e) { if (e.target.dataset.q === 'vol') { setVolume(e.target.value, false); e.target.nextElementSibling.textContent = volume + '%'; } });
+  dkQ.addEventListener('change', function (e) { if (e.target.dataset.q === 'vol') { setVolume(e.target.value, true); sfx.click(); } });
+  // D-pad / arrow keys move a highlight through a list of controls; A or Enter presses it; left/right moves a slider.
+  function dkNav(box, e) {
+    const k = e.key;
+    const els = Array.prototype.filter.call(box.querySelectorAll('button:not([disabled]),input:not([type=hidden]):not([disabled]),select,a[href]'), function (el) { return el.offsetParent !== null && !el.closest('.ta-dkhide,.ta-dkset-tabs'); });
+    if (!els.length) return false;
+    let i = els.indexOf(document.activeElement);
+    const cur = els[i], range = cur && cur.type === 'range';
+    if (range && (k === 'ArrowLeft' || k === 'ArrowRight')) {
+      cur.value = Math.max(0, Math.min(100, Number(cur.value) + (k === 'ArrowLeft' ? -5 : 5)));
+      cur.dispatchEvent(new Event('input', { bubbles: true })); cur.dispatchEvent(new Event('change', { bubbles: true })); return true;
+    }
+    if (k === 'ArrowDown' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowLeft') {
+      i = i < 0 ? 0 : (i + (k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1) + els.length) % els.length;
+      try { els[i].focus({ preventScroll: true }); els[i].scrollIntoView({ block: 'nearest' }); } catch (x) {}
+      return true;
+    }
+    if (k === ' ' || k === 'Enter') {
+      if (!cur) { try { els[0].focus(); } catch (x) {} return true; }
+      if (cur.tagName === 'INPUT' && cur.type !== 'checkbox' && cur.type !== 'range') { cur.focus(); return true; }
+      if (cur.tagName === 'SELECT') { cur.selectedIndex = (cur.selectedIndex + 1) % cur.options.length; cur.dispatchEvent(new Event('change', { bubbles: true })); return true; }
+      const at = i; cur.click();
+      setTimeout(function () { const again = Array.prototype.filter.call(box.querySelectorAll('button:not([disabled]),input:not([type=hidden]):not([disabled]),select,a[href]'), function (el) { return el.offsetParent !== null && !el.closest('.ta-dkhide,.ta-dkset-tabs'); }); if (box.contains(document.activeElement) || !again[at]) return; try { again[at].focus({ preventScroll: true }); } catch (x) {} }, 30);
+      return true;
+    }
+    return false;
+  }
+  // Settings tabs on the Deck (General, Notifications, Online...). L and R switch tabs.
+  let dkSetTab = 'General';
+  function dkSetTabs() {
+    const old = $(settingsBox, '.ta-dkset-tabs'); if (old) old.remove();
+    const groups = Array.prototype.slice.call(settingsBox.querySelectorAll(':scope > .ta-group'));
+    if (!root.classList.contains('ta-deck') || groups.length < 2) { groups.forEach(function (g) { g.classList.remove('ta-dkhide'); }); return; }
+    const names = groups.map(function (g) { const h = g.querySelector('h3'); return h ? h.textContent.trim() : ''; });
+    if (names.indexOf(dkSetTab) < 0) dkSetTab = names[0];
+    groups.forEach(function (g, i) { g.classList.toggle('ta-dkhide', names[i] !== dkSetTab); });
+    const bar = document.createElement('div'); bar.className = 'ta-dkset-tabs';
+    bar.innerHTML = names.map(function (n) { return '<button type="button" data-dktab="' + esc(n) + '"' + (n === dkSetTab ? ' class="ta-on"' : '') + '>' + esc(n) + '</button>'; }).join('') + '<small>L / R switch tabs</small>';
+    settingsBox.insertBefore(bar, settingsBox.firstChild);
+  }
+  function dkSetGo(d) {
+    const names = Array.prototype.map.call(settingsBox.querySelectorAll('[data-dktab]'), function (b) { return b.dataset.dktab; });
+    if (!names.length) return;
+    dkSetTab = names[(names.indexOf(dkSetTab) + d + names.length) % names.length]; dkSetTabs(); main.scrollTop = 0; try { sfx.click(); } catch (x) {}
+  }
+  function dkSetKey(e) {
+    if (e.key === 'Shift') { dkSetGo(-1); return true; }
+    if (e.key === 'p') { dkSetGo(1); return true; }
+    return dkNav(settingsBox, e);
   }
   // What's new in 2.63 (shown once, the first time Torn Arcade opens as the Torn Deck)
   const deckNewsEl = document.createElement('div');
@@ -1890,7 +1999,8 @@
   function refreshDevIcon() { const b = $(root, '.ta-dock [data-app="dev"]'); if (b) b.hidden = !devIsMe(); fitHome(); }
 
   function artThemesReady() { const api = games.pocket && games.pocket.art; return !!(api && api.get && api.get('wpneon')); }
-  function renderSettings() {
+  function renderSettings() { renderSettingsRaw(); dkSetTabs(); }
+  function renderSettingsRaw() {
     const wall = store.get('wallpaper', 'night'), theme = themeId();
     settingsBox.innerHTML =
       '<div class="ta-group"><h3>General</h3><div class="ta-list">' +
@@ -2000,6 +2110,7 @@
     if (r === 'used') { msg.textContent = 'That code has already been used on this save.'; sfx.miss(); return; }
     msg.textContent = c.msg; sfx.win();
   }
+  settingsBox.addEventListener('click', function (e) { const b = e.target.closest('[data-dktab]'); if (!b) return; dkSetTab = b.dataset.dktab; dkSetTabs(); main.scrollTop = 0; sfx.click(); });
   // Volume slider: the level follows the slider live; it is saved and a short blip plays when you let go.
   settingsBox.addEventListener('input', function (e) {
     if (!e.target.classList || !e.target.classList.contains('ta-vol')) return;
@@ -2023,7 +2134,7 @@
     if (t.dataset.wall) { store.set('wallpaper', t.dataset.wall); applyWallpaper(); sfx.click(); renderSettings(); return; }
     const k = t.dataset.set;
     if (k === 'cheat') { tryCheat(); return; }
-    if (k === 'deck') { store.set('deck', !deckOn()); t.classList.toggle('ta-on', deckOn()); sfx.click(); sizePhone(); setOrientation(wantsLand(current), false); relayout(); return; }
+    if (k === 'deck') { store.set('deck', !deckOn()); sfx.click(); sizePhone(); setOrientation(wantsLand(current), false); relayout(); renderSettings(); return; }
     if (k === 'chatOver') { const on = !store.get('chatOver', true); store.set('chatOver', on); t.classList.toggle('ta-on', on); applyChatOver(); sfx.click(); return; }
     if (k === 'rmOn') { const o = rmOpts(); o.on = !o.on; store.set('rmOpts', o); sfx.click(); if (o.on) rmStart(); else rmStop(); renderSettings(); return; }
     if (k === 'keySave') { saveKey(); return; }
@@ -2521,6 +2632,7 @@
   function openApp(id) {
     const a = appInfo(id);
     if (!a) return;
+    dkQ.hidden = true;
     tornLeft();
     if (current && games[current]) games[current].leave();
     current = id; root.dataset.app = id;
@@ -2538,6 +2650,7 @@
     setTimeout(dkFit, 60);
   }
   function goHome() {
+    dkQ.hidden = true;
     tornLeft();
     if (current && games[current]) games[current].leave();
     current = null; root.dataset.app = ''; appEl.hidden = true;
@@ -25153,6 +25266,11 @@ requestAnimationFrame(frame);
   // Keys only act while the phone is open, and never while typing.
   window.addEventListener('keydown', function (e) {
     if (!isOpen) return;
+    if (!dkQ.hidden) {
+      if (e.key === 'Escape') { e.preventDefault(); dkQClose(); return; }
+      if (!isTyping(e.target) && dkNav(dkQ, e)) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
     if (e.key === 'Escape') {
       e.preventDefault();
       // Escape is "back": the open app gets it first (Tornies treats it as B), then it goes back to the home screen.
@@ -25164,6 +25282,7 @@ requestAnimationFrame(frame);
     if (isTyping(e.target)) return;
     if ((e.key === ' ' || e.key === 'Enter') && e.target && e.target.closest && e.target.closest('button')) return;
     if (!current && root.classList.contains('ta-deck') && dkHomeKey(e)) { e.preventDefault(); e.stopPropagation(); return; }
+    if (current === 'settings' && root.classList.contains('ta-deck') && dkSetKey(e)) { e.preventDefault(); e.stopPropagation(); return; }
     if (current && games[current] && games[current].onKey(e)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
 
