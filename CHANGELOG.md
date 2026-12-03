@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.59.1 — 2026-12-03
+### Changed
+- Tornie Triad has an illustrated app icon, matching the other games.
+
 ## 2.59.0 — 2026-12-03 (server 1.10.0)
 ### Added
 - **Tornie Triad online** (with Online play on and your Torn ID verified). The server keeps your card collection and runs every online game, so cards, tokens and XP can't be faked.
