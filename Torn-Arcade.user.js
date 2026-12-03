@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.64.1
+// @version      2.65.0
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -687,8 +687,8 @@
   ];
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
-  const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.64.1';
+  const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1, scores: 1, artT: 1, artC: 1, artR: 1, dev: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
+  const VERSION = '2.65.0';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -1027,6 +1027,12 @@
     '.ta-deck .ta-panel[data-game="settings"] .ta-rtext small{font-size:13px;line-height:1.45}',
     '.ta-deck .ta-panel[data-game="settings"] .ta-ricon{width:44px;height:44px;font-size:22px;border-radius:12px}',
     '.ta-deck .ta-panel[data-game="settings"] .ta-switch{transform:scale(1.15)}',
+    '.ta-dkc .ta-panel[data-game="settings"] .ta-sys{display:block}',
+    '.ta-dkc .ta-panel[data-game="settings"] .ta-dkset-tabs{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}',
+    '.ta-dkc .ta-panel[data-game="settings"] .ta-dkset-tabs button{padding:8px 12px;font-size:13px;white-space:nowrap;flex:none}',
+    '.ta-dkc .ta-panel[data-game="settings"] .ta-dkset-tabs small{display:none}',
+    '.ta-dkc .ta-panel[data-game="settings"] .ta-list{grid-template-columns:minmax(0,1fr)}',
+    '.ta-dkc .ta-panel[data-game="settings"] .ta-row{min-height:0;padding:10px 12px}',
     /* Quick Menu (the Deck's Menu button) */
     '.ta-dkq{position:absolute;inset:0;z-index:75;display:flex;justify-content:flex-end;background:rgba(0,0,0,.45)}', '.ta-dkq[hidden]{display:none}',
     '.ta-dkq-box{width:min(400px,92%);height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px;background:#0b0e12f5;border-left:1px solid #262c34;color:#e8eaed;font:14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;animation:ta-dkq .16s ease-out}',
@@ -1037,6 +1043,21 @@
     '.ta-dkq-grid button.ta-dkq-go{background:#9ccc3c;border-color:#9ccc3c;color:#10140a}',
     '.ta-dkq-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:#141920;border:1px solid #1f252d}',
     '.ta-dkq-row input[type=range]{flex:1;accent-color:#9ccc3c}', '.ta-dkq-row b{font-weight:700}', '.ta-dkq-row span{color:#9aa1ab;font-size:12px;min-width:36px;text-align:right}',
+    /* Torn Deck cursor: the green box the D-pad moves between things you can press */
+    '.ta-dkcur{position:absolute;z-index:70;pointer-events:none;border-radius:9px;box-shadow:0 0 0 3px #9ccc3c,0 0 18px rgba(156,204,60,.65);transition:left .08s,top .08s,width .08s,height .08s}', '.ta-dkcur[hidden]{display:none}',
+    /* home tiles: things waiting for you (invites, your turn) */
+    '.ta-dkh-tile{position:relative}',
+    '.ta-dkh-n{position:absolute;right:-4px;top:-4px;z-index:2;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e0453a;color:#fff;font:800 12px/22px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-style:normal;box-shadow:0 2px 6px rgba(0,0,0,.5)}', '.ta-dkh-n:empty{display:none}',
+    /* Leaderboards and Art Pack pages on the Deck: the whole screen, centred */
+    '.ta-land .ta-panel:is([data-game="scores"],[data-game="artT"],[data-game="artC"],[data-game="artR"],[data-game="dev"]).ta-on{display:block}',
+    '.ta-deck .ta-panel:is([data-game="scores"],[data-game="artT"],[data-game="artC"],[data-game="artR"],[data-game="dev"]) .ta-sys{max-width:1180px;margin:0 auto;padding:6px 8px}',
+    '.ta-deck .ta-panel[data-game="scores"] .ta-lbgames{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}',
+    '.ta-deck .ta-panel[data-game="scores"] .ta-group:has(.ta-chips) .ta-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:none;border:0}',
+    '.ta-deck .ta-panel[data-game="scores"] .ta-group:has(.ta-chips) .ta-list>*{background:var(--panel);border:1px solid var(--line);border-radius:12px}',
+    '.ta-deck .ta-panel[data-game="scores"] .ta-lbt{padding:11px 14px;font-size:14.5px}',
+    '.ta-deck .ta-panel:is([data-game="artT"],[data-game="artC"],[data-game="artR"]) .ta-artgal{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}',
+    '.ta-deck .ta-panel:is([data-game="artT"],[data-game="artC"],[data-game="artR"]) .ta-artcmp figure{max-width:220px}',
+    '.ta-deck .ta-tt:not(.ta-tt-stack) .ta-tt-title{max-width:1240px;margin:0 auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:6px}',
     /* the controls */
     '.ta-deck .ta-dk{display:flex;flex:none;width:var(--ss);height:100%;flex-direction:column;align-items:center;justify-content:space-evenly;padding:calc(var(--b) * .4) 0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}',
     '.ta-dk-top{display:flex;gap:8px;align-items:center}',
@@ -1157,12 +1178,12 @@
     '<div class="ta-dk ta-dk-l"><div class="ta-dk-top"><button type="button" class="ta-dk-btn ta-dk-sm" data-dk="home">Home</button><button type="button" class="ta-dk-btn ta-dk-sm" data-dk="full" title="Full screen">' + FS_SVG + '</button></div>' +
       '<div class="ta-dk-stick" data-stick="1"><i class="ta-dk-knob"></i></div>' +
       dkCross('ta-dk-dpad', [['up', 'Up'], ['left', 'Left'], ['right', 'Right'], ['down', 'Down']]) +
-      '<div class="ta-dk-pad"></div><span class="ta-dk-logo">TORN DECK</span></div>');
+      '<div class="ta-dk-pad" title="Drag to scroll"></div><span class="ta-dk-logo">TORN DECK</span></div>');
   win.insertAdjacentHTML('beforeend',
     '<div class="ta-dk ta-dk-r"><div class="ta-dk-top"><button type="button" class="ta-dk-btn ta-dk-sm" data-dk="menu">Menu</button><button type="button" class="ta-dk-btn ta-dk-sm" data-dk="lock" title="Close Torn Deck">Lock</button></div>' +
       dkCross('ta-dk-abxy', [['Y', 'Y', 'Y'], ['X', 'X', 'X'], ['B', 'B (back)', 'B'], ['A', 'A', 'A']]) +
       '<div class="ta-dk-stick"><i class="ta-dk-knob"></i></div>' +
-      '<div class="ta-dk-pad"></div><span class="ta-dk-led"></span></div>');
+      '<div class="ta-dk-pad" title="Drag to scroll"></div><span class="ta-dk-led"></span></div>');
   $(root, '.ta-screen').insertAdjacentHTML('beforeend', '<button type="button" class="ta-dk-btn ta-dk-sm ta-dk-exit" data-dk="full" title="Leave full screen">' + FS_SVG + '</button>');
   const DK_Y = { defence: 'u', territories: 'e' };
   function dkKeyName(k) {
@@ -1261,7 +1282,7 @@
     '<div class="ta-dkh-h">Your games<small>' + GAMES.length + ' games</small></div>' +
     '<div class="ta-dkh-row">' + GAMES.map(function (a, i) { return '<button type="button" class="ta-dkh-tile" data-i="' + i + '">' + appIcon(a) + '<span>' + a.name + '</span></button>'; }).join('') + '</div>' +
     '<div class="ta-dkh-add">' + ART_APPS.concat([DEV_APP]).map(function (a) { return '<button type="button" data-open="' + a.id + '"' + (a.id === 'dev' ? ' hidden' : '') + '><span class="ta-ricon" style="background:linear-gradient(160deg,' + a.bg[0] + ',' + a.bg[1] + ')">' + appArt(a) + '</span>' + a.name + '</button>'; }).join('') + '</div>' +
-    '<div class="ta-dkh-foot"><span><b>◀ ▶</b>Choose</span><span><b>A</b>Play</span><span><b>Menu</b>Quick Menu</span><span>Torn Arcade v' + VERSION + '</span></div>';
+    '<div class="ta-dkh-foot"><span><b>◀ ▶</b>Choose</span><span><b>A</b>Play</span><span><b>Menu</b>Quick Menu</span><span>Controllers work too</span><span>Torn Arcade v' + VERSION + '</span></div>';
   $(root, '.ta-screen').appendChild(dkHome);
   let dkSel = Math.max(0, GAMES.findIndex(function (a) { return a.id === store.get('lastGame', 'pocket'); }));
   function dkBest(id) {
@@ -1384,6 +1405,160 @@
     if (e.key === 'Shift') { dkSetGo(-1); return true; }
     if (e.key === 'p') { dkSetGo(1); return true; }
     return dkNav(settingsBox, e);
+  }
+  /* Torn Deck cursor. In apps played with taps (Chess, Tornie Triad, Territories, Leaderboards, the Art Packs) the
+     D-pad moves a green box to the nearest thing you can press in that direction, and A presses it, just like a tap.
+     Only things on the open screen are pressed, one per press. */
+  const DK_CUR_APPS = { chess: 1, triad: 1, territories: 1, scores: 1, artT: 1, artC: 1, artR: 1, dev: 1 };
+  const dkCurEl = document.createElement('div'); dkCurEl.className = 'ta-dkcur'; dkCurEl.hidden = true;
+  $(root, '.ta-screen').appendChild(dkCurEl);
+  let dkCurT = null, dkCurP = null;
+  function dkCurBox() { return main.querySelector('.ta-panel.ta-on'); }
+  function dkCands(box, all) {
+    const out = [], set = new Set(), sr = $(root, '.ta-screen').getBoundingClientRect();
+    if (!box) return out;
+    const list = box.querySelectorAll('*');
+    for (let i = 0; i < list.length; i++) {
+      const el = list[i];
+      if (el.matches('[data-pc],.ta-dkcur')) continue;
+      const explicit = el.matches('button:not([disabled]),a[href],input:not([type=hidden]):not([disabled]),select,.ta-ch-sq,.ta-ttd-hand.b .ta-ttd-card,.ta-ttd-cell');
+      if (!explicit && getComputedStyle(el).cursor !== 'pointer') continue;
+      let p = el.parentElement, inside = false;
+      while (p && p !== box) { if (set.has(p)) { inside = true; break; } p = p.parentElement; }
+      if (inside) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) continue;
+      const cx = r.left + r.width / 2; let cy = r.top + r.height / 2;
+      if (!all) {
+        if (cx < sr.left || cx > sr.right || cy < sr.top || cy > sr.bottom) continue;
+        if (!el.matches('.ta-ch-sq')) {
+          // the middle, or the top of a card that has another card over its lower part
+          const ys = [cy, r.top + Math.min(r.height * 0.22, 24)]; let ok = false;
+          for (let j = 0; j < ys.length && !ok; j++) { const h = document.elementFromPoint(cx, ys[j]); if (h && (el === h || el.contains(h) || h.contains(el))) { ok = true; cy = ys[j]; } }
+          if (!ok) continue;
+        }
+      }
+      set.add(el); out.push({ el: el, x: cx, y: cy, r: r });
+    }
+    return out;
+  }
+  function dkCurShow(el) {
+    dkCurT = el;
+    if (!el) { dkCurEl.hidden = true; return; }
+    const r = el.getBoundingClientRect(), sr = $(root, '.ta-screen').getBoundingClientRect();
+    dkCurP = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    Object.assign(dkCurEl.style, { left: (r.left - sr.left - 3) + 'px', top: (r.top - sr.top - 3) + 'px', width: (r.width + 6) + 'px', height: (r.height + 6) + 'px' });
+    dkCurEl.hidden = false;
+  }
+  function dkCurMove(dx, dy) {
+    const box = dkCurBox(); if (!box) return false;
+    let from = dkCurEl.hidden ? null : dkCurP;
+    if (from && dkCurT && dkCurT.isConnected) { const r = dkCurT.getBoundingClientRect(); from = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    function pick(c) {
+      if (!from) { const sr = $(root, '.ta-screen').getBoundingClientRect(), mx = sr.left + sr.width / 2, my = sr.top + sr.height / 2; return c.slice().sort(function (a, b) { return Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my); })[0]; }
+      let best = null, bs = Infinity;
+      c.forEach(function (o) {
+        const px = (o.x - from.x) * dx + (o.y - from.y) * dy, cr = Math.abs((o.x - from.x) * dy) + Math.abs((o.y - from.y) * dx);
+        if (px < 4) return;
+        const sc = px + cr * 2.2; if (sc < bs) { bs = sc; best = o; }
+      });
+      return best;
+    }
+    let t = pick(dkCands(box, false));
+    if (!t && from) { t = pick(dkCands(box, true)); if (t) try { t.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
+    if (!t) return true;
+    dkCurShow(t.el); try { sfx.click(); } catch (e) {}
+    return true;
+  }
+  function dkNearest(p, max) {
+    const c = dkCands(dkCurBox(), false); let best = null, bd = Infinity;
+    c.forEach(function (o) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < bd) { bd = d; best = o; } });
+    return best && bd <= max ? best.el : null;
+  }
+  function dkCurPress() {
+    let el = dkCurT;
+    if (!el || !el.isConnected) {
+      el = dkCurP ? dkNearest(dkCurP, 60) : null;
+      if (!el) { dkCurShow(null); return false; }
+      dkCurShow(el);
+    }
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (el.tagName === 'SELECT') { el.selectedIndex = (el.selectedIndex + 1) % el.options.length; el.dispatchEvent(new Event('change', { bubbles: true })); return true; }
+    if (el.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio') { el.focus(); return true; }
+    if (el.matches('.ta-ch-sq')) {
+      const bd = el.parentElement, o = { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 9, isPrimary: true, button: 0 };
+      bd.dispatchEvent(new PointerEvent('pointerdown', o)); bd.dispatchEvent(new PointerEvent('pointerup', o));
+    } else if (typeof el.click === 'function' && !(el instanceof SVGElement)) el.click();
+    else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y, view: window }));
+    setTimeout(function () {
+      if (dkCurT && dkCurT.isConnected) { dkCurShow(dkCurT); return; }
+      const p = dkCurP; dkCurShow(p ? dkNearest(p, 80) : null); if (dkCurEl.hidden) dkCurP = p;
+    }, 120);
+    return true;
+  }
+  function dkCurKey(e) {
+    if (!root.classList.contains('ta-deck') || !current || !DK_CUR_APPS[current]) return false;
+    const k = e.key;
+    if (k === 'ArrowUp') return dkCurMove(0, -1);
+    if (k === 'ArrowDown') return dkCurMove(0, 1);
+    if (k === 'ArrowLeft') return dkCurMove(-1, 0);
+    if (k === 'ArrowRight') return dkCurMove(1, 0);
+    if ((k === ' ' || k === 'Enter') && !dkCurEl.hidden) return dkCurPress();
+    return false;
+  }
+  // A tap or click with the mouse hides the box until the D-pad is used again.
+  $(root, '.ta-screen').addEventListener('pointerdown', function (e) { if (e.isTrusted && !dkCurEl.hidden) dkCurShow(null); }, true);
+  main.addEventListener('scroll', function () { if (dkCurT && !dkCurEl.hidden) dkCurShow(dkCurT); }, true);
+
+  /* Game controllers (Xbox, PlayStation and others the browser knows): they press the Torn Deck's own buttons.
+     Read only while Torn Arcade is open and a controller is plugged in. */
+  const DK_PAD = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'L', 5: 'R', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+  let dkPadOn = false, dkPadPrev = {};
+  function dkPadBtn(k, down) {
+    const el = win.querySelector('.ta-dk-btn[data-k="' + k + '"]');
+    if (el) dkPress(el, k, down); else dkSend(k, down);
+  }
+  function dkPadLoop() {
+    if (!dkPadOn) return;
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const pad = Array.prototype.find.call(pads, function (p) { return p && p.connected; });
+    if (pad && isOpen) {
+      const now = {};
+      Object.keys(DK_PAD).forEach(function (i) { const b = pad.buttons[i]; now[DK_PAD[i]] = !!(b && b.pressed); });
+      const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
+      if (ax < -0.5) now.left = true; if (ax > 0.5) now.right = true; if (ay < -0.5) now.up = true; if (ay > 0.5) now.down = true;
+      Object.keys(now).forEach(function (k) { if (!!dkPadPrev[k] !== now[k]) dkPadBtn(k, now[k]); });
+      const menu = !!(pad.buttons[9] && pad.buttons[9].pressed), view = !!(pad.buttons[8] && pad.buttons[8].pressed);
+      if (menu && !dkPadPrev.menu && root.classList.contains('ta-deck')) dkQOpen();
+      if (view && !dkPadPrev.view) { if (!dkQ.hidden) dkQClose(false); if (current) goHome(); }
+      now.menu = menu; now.view = view;
+      const sy = pad.axes[3] || 0; if (Math.abs(sy) > 0.25) dkScroll(sy * 22);
+      dkPadPrev = now;
+    }
+    requestAnimationFrame(dkPadLoop);
+  }
+  window.addEventListener('gamepadconnected', function () { if (!dkPadOn) { dkPadOn = true; dkPadPrev = {}; requestAnimationFrame(dkPadLoop); } });
+  window.addEventListener('gamepaddisconnected', function () { const any = navigator.getGamepads && Array.prototype.some.call(navigator.getGamepads(), function (p) { return p && p.connected; }); if (!any) dkPadOn = false; });
+
+  // The right stick and the trackpads scroll whatever list is on the screen (Settings, the Card Log, Leaderboards...).
+  function dkScrollBox() {
+    let el = dkCurT && dkCurT.isConnected ? dkCurT : null;
+    if (!el) { const sr = $(root, '.ta-screen').getBoundingClientRect(); el = document.elementFromPoint(sr.left + sr.width / 2, sr.top + sr.height * 0.6); }
+    while (el && el !== root) { if (el.scrollHeight > el.clientHeight + 4) { const o = getComputedStyle(el).overflowY; if (o === 'auto' || o === 'scroll') return el; } el = el.parentElement; }
+    return main;
+  }
+  function dkScroll(dy) { const b = dkScrollBox(); if (b) b.scrollTop += dy; }
+  let dkPadDrag = null;
+  win.addEventListener('pointerdown', function (e) { const p = e.target.closest('.ta-dk-pad, .ta-dk-r .ta-dk-stick'); if (!p || !win.contains(p)) return; e.preventDefault(); try { p.setPointerCapture(e.pointerId); } catch (x) {} dkPadDrag = { id: e.pointerId, y: e.clientY, el: p }; });
+  win.addEventListener('pointermove', function (e) { if (!dkPadDrag || dkPadDrag.id !== e.pointerId) return; const d = e.clientY - dkPadDrag.y; dkPadDrag.y = e.clientY; dkScroll(dkPadDrag.el.classList.contains('ta-dk-pad') ? -d * 2.2 : d * 3); });
+  win.addEventListener('pointerup', function (e) { if (dkPadDrag && dkPadDrag.id === e.pointerId) dkPadDrag = null; });
+
+  // Home tiles show what's waiting for you online (invites, your turn, trades), from the same check the notifications use.
+  function dkBadges(body) {
+    const n = {};
+    ['invites', 'turns'].forEach(function (k) { (body[k] || []).forEach(function (x) { const g = x.game === 'triad' || x.game === 'chess' ? x.game : 'territories'; n[g] = (n[g] || 0) + 1; }); });
+    (body.trades || []).forEach(function () { n.pocket = (n.pocket || 0) + 1; });
+    dkHome.querySelectorAll('.ta-dkh-tile').forEach(function (t) { const id = GAMES[+t.dataset.i].id; let b = t.querySelector('.ta-dkh-n'); if (!b) { b = document.createElement('em'); b.className = 'ta-dkh-n'; t.appendChild(b); } b.textContent = n[id] ? String(n[id]) : ''; });
   }
   // What's new in 2.63 (shown once, the first time Torn Arcade opens as the Torn Deck)
   const deckNewsEl = document.createElement('div');
@@ -2020,7 +2195,7 @@
       '<div class="ta-group"><h3>General</h3><div class="ta-list">' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#2f7bd1">🔊</span><div class="ta-rtext"><b>Sound</b><small>Game sounds and effects</small></div><button type="button" class="ta-switch' + (muted ? '' : ' ta-on') + '" data-set="sound"></button></div>' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#3a3f48">🎮</span><div class="ta-rtext"><b>Torn Deck</b><small>A bigger handheld screen with game controls. Off: the phone</small></div><button type="button" class="ta-switch' + (deckOn() ? ' ta-on' : '') + '" data-set="deck"></button></div>' +
-        '<div class="ta-row"><span class="ta-ricon" style="background:#3a8f6a">💬</span><div class="ta-rtext"><b>Torn chat over the phone</b><small>Keeps Torn\'s chat bar and chat windows on top, so you can chat while the phone is open</small></div><button type="button" class="ta-switch' + (store.get('chatOver', true) ? ' ta-on' : '') + '" data-set="chatOver"></button></div>' +
+        '<div class="ta-row"><span class="ta-ricon" style="background:#3a8f6a">💬</span><div class="ta-rtext"><b>Torn chat on top</b><small>Keeps Torn\'s chat bar and chat windows on top, so you can chat while Torn Arcade is open</small></div><button type="button" class="ta-switch' + (store.get('chatOver', true) ? ' ta-on' : '') + '" data-set="chatOver"></button></div>' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#1c9a5a">🎚️</span><div class="ta-rtext"><b>Volume</b><input type="range" class="ta-vol" min="0" max="100" step="1" value="' + volume + '" aria-label="Volume"></div><span class="ta-volnum">' + volume + '%</span></div>' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#d0457a">🎨</span><div class="ta-rtext"><b>Theme</b><small>' + (artThemesReady() ? 'Colours, clock and icon style for the phone' : 'Install the Character Art pack for the illustrated theme wallpapers') + '</small><div class="ta-themes">' +
           Object.keys(THEMES).map(function (id) { const bg = id === 'classic' ? 'url(&quot;' + wallpaper(wall) + '&quot;)' : themeWall(id).replace(/"/g, '&quot;'); return '<button type="button" class="ta-theme' + (id === theme ? ' ta-on' : '') + '" data-theme="' + id + '"><i style="background-image:' + bg + '"></i><span>' + THEMES[id].name + '</span></button>'; }).join('') +
@@ -2032,11 +2207,11 @@
           '<div class="ta-cheat"><input type="text" class="ta-cheatin" autocomplete="off" spellcheck="false" maxlength="600" placeholder="Enter code"><button type="button" class="ta-btn" data-set="cheat">Redeem</button></div></div></div>' +
       '</div></div>' +
       '<div class="ta-group"><h3>Notifications</h3><div class="ta-list">' +
-        '<div class="ta-row"><span class="ta-ricon" style="background:#d0453a">🔔</span><div class="ta-rtext"><b>Torn event notifications</b><small>Shows your new Torn events on the phone while it is open</small></div><button type="button" class="ta-switch' + (store.get('evNotify', true) ? ' ta-on' : '') + '" data-set="evNotify"></button></div>' +
-        '<div class="ta-row"><span class="ta-ricon" style="background:#e08a1a">⏰</span><div class="ta-rtext"><b>Timed reminders</b><small>2-minute warnings shortly before things end, while the phone is open. What each key covers is in the table below.</small>' +
+        '<div class="ta-row"><span class="ta-ricon" style="background:#d0453a">🔔</span><div class="ta-rtext"><b>Torn event notifications</b><small>Shows your new Torn events while Torn Arcade is open</small></div><button type="button" class="ta-switch' + (store.get('evNotify', true) ? ' ta-on' : '') + '" data-set="evNotify"></button></div>' +
+        '<div class="ta-row"><span class="ta-ricon" style="background:#e08a1a">⏰</span><div class="ta-rtext"><b>Timed reminders</b><small>2-minute warnings shortly before things end, while Torn Arcade is open. What each key covers is in the table below.</small>' +
           (rmOpts().on && store.get('apiKey', '') && rmMsg ? '<small class="ta-evmsg">' + esc(rmMsg) + '</small>' : '') +
           '</div><button type="button" class="ta-switch' + (rmOpts().on ? ' ta-on' : '') + '" data-set="rmOn"></button></div>' +
-        '<div class="ta-row"><span class="ta-ricon" style="background:#2f7bd1">🗝️</span><div class="ta-rtext"><b>Torn API key (optional)</b><small>No game needs a key. A key only adds notifications on the phone, and only while it is open. Pick <strong style="display:inline;color:#ffd27a">one</strong> of the two Custom keys compared below: tap its button, Torn opens its own new-key page with exactly those selections ticked, you confirm there and paste the key here.</small>' +
+        '<div class="ta-row"><span class="ta-ricon" style="background:#2f7bd1">🗝️</span><div class="ta-rtext"><b>Torn API key (optional)</b><small>No game needs a key. A key only adds notifications in Torn Arcade, and only while it is open. Pick <strong style="display:inline;color:#ffd27a">one</strong> of the two Custom keys compared below: tap its button, Torn opens its own new-key page with exactly those selections ticked, you confirm there and paste the key here.</small>' +
           '<table class="ta-keycmp"><thead><tr><th></th><th>Key 1<small>Events only</small></th><th>Key 2<small>Events + reminders</small></th></tr></thead><tbody>' +
             '<tr><td>📩 Your new Torn events</td><td class="ta-y">✓</td><td class="ta-y">✓</td></tr>' +
             '<tr><td>🏥 Leaving hospital / 🚔 jail</td><td class="ta-y">✓</td><td class="ta-y">✓</td></tr>' +
@@ -2055,8 +2230,8 @@
           '<table class="ta-tos"><tbody>' +
             '<tr><td>Data storage</td><td>Only locally (events are shown, never saved; Tornies map images can be saved in this browser\'s storage)</td></tr>' +
             '<tr><td>Data sharing</td><td>Nobody</td></tr>' +
-            '<tr><td>Purpose of use</td><td>Public amusement (games), event notifications and timed reminders on the phone</td></tr>' +
-            '<tr><td>Key storage &amp; sharing</td><td>Stored locally / Used only for automation (event and reminder checks while the phone is open). Never shared.</td></tr>' +
+            '<tr><td>Purpose of use</td><td>Public amusement (games), event notifications and timed reminders in Torn Arcade</td></tr>' +
+            '<tr><td>Key storage &amp; sharing</td><td>Stored locally / Used only for automation (event and reminder checks while Torn Arcade is open). Never shared.</td></tr>' +
             '<tr><td>Key access level</td><td>Custom, one of two. Key 1: user → basic, events. Key 2: user → basic, events, travel, cooldowns, bars, refills, organizedcrime.</td></tr>' +
           '</tbody></table>' +
           '<small>Your key stays on this device and is only sent to api.torn.com, unless you choose to use it to verify for Online play below. Nothing is shared. See the top of the script for the full Terms of Service. Licensed for use on Torn only. <a class="ta-evlink" href="https://www.torn.com/api.html" target="_blank" rel="noopener">Torn API terms</a></small>' +
@@ -2083,7 +2258,7 @@
         '<div class="ta-row"><span class="ta-ricon" style="background:#2f7bd1">⬇️</span><div class="ta-rtext"><b>Check for updates</b><small>You have version ' + VERSION + '. Tampermonkey shows if a newer one is ready.</small></div><a class="ta-upd" href="' + UPDATE_URL + '" target="_blank" rel="noopener noreferrer">Check</a></div>' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#6a4fc4">📝</span><div class="ta-rtext"><b>What\'s new</b><small>Every update since 2.2, newest first.</small></div><a class="ta-upd" href="' + CHANGELOG_URL + '" target="_blank" rel="noopener noreferrer">Open</a></div>' +
         '<div class="ta-about"><b>Torn Arcade · Torn Deck</b><br>Version ' + VERSION + ' by Eaglewing [571041]<br>' +
-        'Everything runs on your device. The phone never loads Torn pages. If you add an API key, it only asks the official Torn API for your new events while the phone is open. It talks to no other websites unless you turn on Online play, which uses the Torn Arcade server.<br><br>&copy; 2026 Eaglewing [571041]. All rights reserved. This script may not be copied, modified or redistributed without permission.</div></div></div>';
+        'Everything runs on your device. Torn Arcade never loads Torn pages. If you add an API key, it only asks the official Torn API for your new events while Torn Arcade is open. It talks to no other websites unless you turn on Online play, which uses the Torn Arcade server.<br><br>&copy; 2026 Eaglewing [571041]. All rights reserved. This script may not be copied, modified or redistributed without permission.</div></div></div>';
   }
   /* Redeem codes. Only a SHA-256 fingerprint of each code is stored here, never the code itself.
      Codes are not case-sensitive. Each one works once per Tornies save. */
@@ -2229,7 +2404,7 @@
     const o = onl(), a = o.account, saved = /^[A-Za-z0-9]{16}$/.test(store.get('apiKey', ''));
     const msg = onlMsg ? '<small class="ta-evmsg ta-onlmsg ' + (onlMsg.ok ? 'ta-good' : onlMsg.ok === false ? 'ta-bad' : '') + '">' + esc(onlMsg.text) + '</small>' : '';
     let h = '<div class="ta-group"><h3>Online</h3><div class="ta-list">' +
-      '<div class="ta-row"><span class="ta-ricon" style="background:#1c7ad0">🌐</span><div class="ta-rtext"><b>Online play</b><small>Optional: every game works without it. Turn it on to join the global leaderboards, play Torn Territories online and trade Tornies safely online. While on, the phone talks to the Torn Arcade server (and nothing else): what you do online, your best scores once you\'re verified, and a check every 20 seconds for invites and trades while the phone is open.</small></div><button type="button" class="ta-switch' + (o.on ? ' ta-on' : '') + '" data-set="onlOn" aria-label="Online play"></button></div>';
+      '<div class="ta-row"><span class="ta-ricon" style="background:#1c7ad0">🌐</span><div class="ta-rtext"><b>Online play</b><small>Optional: every game works without it. Turn it on to join the global leaderboards, play Torn Territories online and trade Tornies safely online. While on, Torn Arcade talks to the Torn Arcade server (and nothing else): what you do online, your best scores once you\'re verified, and a check every 20 seconds for invites and trades while Torn Arcade is open.</small></div><button type="button" class="ta-switch' + (o.on ? ' ta-on' : '') + '" data-set="onlOn" aria-label="Online play"></button></div>';
     if (!o.on) return h + (msg ? '<div class="ta-row"><div class="ta-rtext">' + msg + '</div></div>' : '') + '</div></div>';
     if (a) h += '<div class="ta-row"><span class="ta-ricon" style="background:' + (a.verified ? '#1c9a5a' : '#7a7f8a') + '">' + (a.verified ? '✔️' : '👤') + '</span><div class="ta-rtext"><b>' + onlWho(a) + '</b><small>' +
       (a.verified ? 'Verified Torn ID · on the global leaderboards' : 'Guest · not on the global leaderboards until you verify') + '</small>' + (a.verified ? msg : '') + '</div><button type="button" class="ta-btn" data-set="onlOut">Sign out</button></div>';
@@ -2461,6 +2636,7 @@
     if (!isOpen || document.hidden || !o.on || !o.token || !o.account || !o.account.verified) return;
     const r = await onlReq('GET', '/v1/inbox');
     if (r.status !== 200) return;
+    try { dkBadges(r.body); } catch (e) {}
     const first = !inboxSeen; if (first) inboxSeen = {};
     (r.body.invites || []).filter(function (x) { return x.game === 'triad'; }).forEach(function (x) { const k = 'di' + x.id; if (!inboxSeen[k]) { inboxSeen[k] = 1; onNote('Tornie Triad', x.from + ' [' + x.fromId + '] invited you to a ' + (x.real ? 'Real Game' : 'Practice Game') + '. Tap to answer.', function () { openApp('triad'); games.triad.openLobby(); }); } });
     (r.body.turns || []).filter(function (x) { return x.game === 'triad'; }).forEach(function (x) {
@@ -2646,7 +2822,7 @@
   function openApp(id) {
     const a = appInfo(id);
     if (!a) return;
-    dkQ.hidden = true;
+    dkQ.hidden = true; dkCurShow(null);
     tornLeft();
     if (current && games[current]) games[current].leave();
     current = id; root.dataset.app = id;
@@ -2664,7 +2840,7 @@
     setTimeout(dkFit, 60);
   }
   function goHome() {
-    dkQ.hidden = true;
+    dkQ.hidden = true; dkCurShow(null);
     tornLeft();
     if (current && games[current]) games[current].leave();
     current = null; root.dataset.app = ''; appEl.hidden = true;
@@ -2714,7 +2890,7 @@
   }
 
   /* ================= Torn event notifications (optional, official Torn API only) =================
-     Only runs while the phone is open and a key has been added in Settings. Every 5 seconds it asks
+     Only runs while Torn Arcade is open and a key has been added in Settings. Every 5 seconds it asks
      api.torn.com for events newer than the last one it saw, and shows each new one as a banner.
      The key is never sent anywhere except api.torn.com. Events are shown, never stored. */
   const EV_API = 'https://api.torn.com/v2/user/events', EV_EVERY = 5000;   // (v1 fallback below)
@@ -25297,7 +25473,8 @@ requestAnimationFrame(frame);
     if ((e.key === ' ' || e.key === 'Enter') && e.target && e.target.closest && e.target.closest('button')) return;
     if (!current && root.classList.contains('ta-deck') && dkHomeKey(e)) { e.preventDefault(); e.stopPropagation(); return; }
     if (current === 'settings' && root.classList.contains('ta-deck') && dkSetKey(e)) { e.preventDefault(); e.stopPropagation(); return; }
-    if (current && games[current] && games[current].onKey(e)) { e.preventDefault(); e.stopPropagation(); }
+    if (dkCurKey(e)) { e.preventDefault(); e.stopPropagation(); return; }
+    if (current && games[current] && games[current].onKey && games[current].onKey(e)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
 
   setMuted(muted);

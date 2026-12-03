@@ -8,6 +8,20 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.65.0 — 2026-12-03
+### Added
+- **Play everything with the D-pad.** In Chess, Tornie Triad, Territories, Leaderboards and the Art Pack pages a green box moves to the nearest thing you can press, and A presses it, like a tap. Chess moves, Triad cards and Territories builds all work from the buttons.
+- **Game controllers:** plug in an Xbox, PlayStation or other controller and it works the Torn Deck: sticks and D-pad, A, B, X, Y, the bumpers, Menu for the Quick Menu and View for Home. The right stick scrolls.
+- **Right stick and trackpads** on the Deck scroll long pages (Settings, the Card Log, Leaderboards).
+- **Home screen badges:** with Online play on, game tiles show how many invites, turns and trades are waiting.
+### Changed
+- Leaderboards and the Art Pack pages use the whole Deck screen.
+- Settings on a phone held sideways: tabs along the top and one column.
+- Wording in Settings now says Torn Arcade instead of the phone (Torn chat on top, notifications, Online play).
+- The Territories start screen is centred in two even columns on the Deck.
+### Fixed
+- Pressing a key in Chess could cause a script error.
+
 ## 2.64.1 — 2026-12-03
 ### Changed
 - **Redeem code** moved from the Tornies section to General in Settings.
