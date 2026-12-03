@@ -8,6 +8,13 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.58.0 — 2026-12-03
+### Added
+- **Tornie Triad**, a new app on the home screen: a card game with your Tornies on a 3×3 board. Every Tornie (1–179, and 180–257 with Ravenport) is a card with four numbers and a tier: Tier 1–5, Ultra Rare and Mythical. Place your five cards in turn and flip your opponent's by beating the touching number.
+- Rules you can switch on or off: Open, Same, Same Wall, Plus, Combo, Sudden Death (up to 5 replays) and Random.
+- Practice Games against computer players who get tougher as your rank goes up, from Rookie to Legend. Your rank, rules and hand are kept on your device; no cards are won or lost yet.
+- Pick your hand with search and sorting, or Random 5. Cards use the Tornies Art Pack pictures, or the drawn Tornies without it.
+
 ## 2.57.2 — 2026-11-17
 ### Fixed
 - Sound in the phone's games no longer goes silent after playing Legend of Aethra on an iPhone or iPad. When Aethra took the speaker, iOS left the phone's sound "interrupted", and the phone only knew how to wake it from "suspended". It now wakes from any stopped state, on the next sound or the next tap or key in the phone.
