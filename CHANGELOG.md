@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.62.1 — 2026-12-03
+### Fixed
+- Rotfall's buttons did nothing on Torn: Torn's page security blocked the game's code inside its frame. The code now runs from Torn Arcade itself, and the frame only shows the game.
+
 ## 2.62.0 — 2026-12-03 (server 1.12.0, Character Art 1.9.0)
 ### Added
 - **Rotfall**, a new app on the home screen: a zombie horde survivor in a fallen Torn City. Six stages (Westgate, Torn City Hospital, Midtown Subway, City Centre Mall, The Docks, TornTech Lab) on Normal, Hard and Nightmare, plus Endless and a Daily Challenge. Ten weapons with evolutions, seven survivors, gear, upgrades and mastery.
