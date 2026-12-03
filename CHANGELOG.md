@@ -15,6 +15,7 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 - **Full screen:** the corner button on the Deck hides the console and fills the window (and the screen, where the browser allows). Esc or the button again to leave.
 - **Phones and Torn PDA:** held sideways, the Deck fills the screen with touch controls either side (Tornies' own touch pad steps aside, and game side panels are slimmer); held upright, it's the full-screen phone as before.
 - **Settings → Torn Deck** switches back to the phone.
+- A one-time **Meet the Torn Deck** note the first time it opens, with a button to keep using the phone.
 
 ## 2.62.1 — 2026-12-03
 ### Fixed

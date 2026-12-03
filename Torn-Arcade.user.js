@@ -1169,6 +1169,22 @@
     '<button type="button" class="ta-btn" data-news="online"><span>Set up Online play</span><small>Opens Settings → Online</small></button>' +
     '<button type="button" class="ta-btn ta-btn2" data-news="later"><span>Maybe later</span><small>You can turn it on any time in Settings</small></button></div>';
   $(root, '.ta-screen').appendChild(newsEl);
+  // What's new in 2.63 (shown once, the first time Torn Arcade opens as the Torn Deck)
+  const deckNewsEl = document.createElement('div');
+  deckNewsEl.className = 'ta-clash ta-news'; deckNewsEl.hidden = true;
+  deckNewsEl.innerHTML = '<div class="ta-clashbox"><b>🎮 Meet the Torn Deck</b>' +
+    '<p>Torn Arcade now opens as a handheld console, so <strong>your games are bigger</strong> and easier to play.</p>' +
+    '<p><strong>Bigger screen.</strong> Games grow to fill it. Rotfall, Chess and Tornie Triad use the full width.</p>' +
+    '<p><strong>Working controls.</strong> D-pad, sticks and A, B, X, Y, or your keyboard as before. <strong>Full screen</strong> is the button next to Home.</p>' +
+    '<button type="button" class="ta-btn" data-dnews="ok"><span>Let\'s play</span></button>' +
+    '<button type="button" class="ta-btn ta-btn2" data-dnews="phone"><span>Use the phone</span><small>Switch any time in Settings → Torn Deck</small></button></div>';
+  $(root, '.ta-screen').appendChild(deckNewsEl);
+  function showDeckNews() { if (!store.get('deckNews', false) && root.classList.contains('ta-deck')) deckNewsEl.hidden = false; }
+  deckNewsEl.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-dnews]'); if (!b) return;
+    store.set('deckNews', true); deckNewsEl.hidden = true; sfx.click();
+    if (b.dataset.dnews === 'phone') { store.set('deck', false); sizePhone(); setOrientation(wantsLand(current), false); relayout(); }
+  });
   function showNews() {
     if (store.get('news240', 0) === 1) { newsEl.hidden = false; return; }
   }
@@ -2447,6 +2463,7 @@
     applyWallpaper(); tickClock(); clockTimer = setInterval(function () { tickClock(); try { sessionStorage.setItem('ta-phone-open', String(Date.now())); } catch (e) {} }, 5000);
     evStart(); rmStart(); inboxStart(); showNews(); applyChatOver();
     setOrientation(wantsLand(current), false);
+    showDeckNews();
     win.classList.remove('ta-turn-l', 'ta-turn-p');
     refreshNav();
     try { win.focus({ preventScroll: true }); } catch (e) {}
