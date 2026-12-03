@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.63.1 — 2026-12-03
+### Changed
+- The sidebar link is now called **Torn Deck** (was Mobile Phone), and so is the floating button on pages without the sidebar.
+
 ## 2.63.0 — 2026-12-03
 ### Added
 - **Torn Deck**, a handheld games console that replaces the phone on PCs. The screen is widescreen and much bigger (about 1400 × 880 on a 1080p monitor), and games scale up to fill it. Rotfall plays widescreen across the whole screen, Chess gets a big board with the move list beside it, and Tornie Triad uses the classic table: your opponent's hand on the left, the board in the middle, yours on the right. Leaderboards, Settings and the Art Pack pages sit in a taller column in the middle.

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.63.0
-// @description  Adds a Mobile Phone link to Torn's sidebar that opens a mobile phone with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
+// @version      2.63.1
+// @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
 // @license      All Rights Reserved - for use on Torn (torn.com) only; no copying, modifying, redistribution or use elsewhere (see LICENCE below)
@@ -81,7 +81,7 @@
  * TORN ARCADE by Eaglewing [571041]
  *
  * HOW IT WORKS
- * - Adds a "Mobile Phone" link under Calendar in Torn's sidebar (Areas). It is
+ * - Adds a "Torn Deck" link under Calendar in Torn's sidebar (Areas). It is
  *   a copy of Torn's own Calendar row, so it matches the other links. Clicking
  *   it opens a mobile phone on top of the page with seven game apps, plus Scores
  *   and Settings. Everything runs inside that phone. On pages without the
@@ -256,15 +256,15 @@
   function taStyle(css) { let s = null; try { s = GM_addStyle(css); } catch (e) {} TA_STYLES.push({ css: css, el: s && s.nodeType === 1 ? s : null }); return s; }
 
   /* ================= Starter =================
-   * On every Torn page only this small part runs: it adds the "Mobile Phone" link (or a small floating
+   * On every Torn page only this small part runs: it adds the "Torn Deck" link (or a small floating
    * button where there is no sidebar). The phone and all seven games are set up the first time you open it,
    * so pages where you never open the phone pay almost nothing. */
   let arcade = null;
   function startArcade() { if (!arcade) arcade = TA_MAIN(); return arcade; }
   try { taStyle('.ta-launch{position:fixed;left:12px;bottom:12px;z-index:2147482999;display:flex;align-items:center;gap:6px;padding:7px 13px 7px 10px;margin:0;border-radius:999px;border:1px solid #2f7bd1;background:rgba(12,20,31,.92);color:#e6f2ff;font:700 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}.ta-launch[hidden]{display:none}'); } catch (e) {}
   const launcher = document.createElement('button');
-  launcher.type = 'button'; launcher.className = 'ta-launch'; launcher.innerHTML = '<span>📱</span><span>Phone</span>';
-  launcher.title = 'Open Mobile Phone'; launcher.hidden = true;
+  launcher.type = 'button'; launcher.className = 'ta-launch'; launcher.innerHTML = '<span>🎮</span><span>Torn Deck</span>';
+  launcher.title = 'Open Torn Deck'; launcher.hidden = true;
   launcher.addEventListener('click', function () { startArcade().open(); });
   (document.body || document.documentElement).append(launcher);
   /* ================= "Mobile Phone" link in Torn's sidebar =================
@@ -298,11 +298,11 @@
     row.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
     const a = row.querySelector('a');
     if (!a) return false;
-    a.setAttribute('href', '#'); a.removeAttribute('i-data'); a.setAttribute('role', 'button'); a.title = 'Open Mobile Phone';
+    a.setAttribute('href', '#'); a.removeAttribute('i-data'); a.setAttribute('role', 'button'); a.title = 'Open Torn Deck';
     // Drop anything extra Torn shows on that row (counters, timers).
     Array.prototype.slice.call(row.querySelectorAll('[class*="amount"],[class*="counter"],[class*="timer"]')).forEach(function (n) { n.remove(); });
     const name = row.querySelector('[class*="linkName"]') || a.querySelector('span:last-child');
-    if (name) name.textContent = 'Mobile Phone';
+    if (name) name.textContent = 'Torn Deck';
     const svg = row.querySelector('svg');
     // Torn's mobile layout (phones, tablets and Torn PDA: the "area-mobile" rows, or a window 1000px wide or less)
     // uses bigger icon tiles. There the copy keeps the Calendar icon's own size and viewBox, and the phone icon is
@@ -362,7 +362,7 @@
   // away so you can keep playing. Only this tab's own note is read; nothing is sent anywhere.
   { let was = 0; try { was = +sessionStorage.getItem('ta-phone-open') || 0; } catch (e) {}
     if (was && Date.now() - was < 30000) setTimeout(function () { startArcade().open(); }, 300); }
-  try { GM_registerMenuCommand('Open Mobile Phone', function () { startArcade().open(); }); } catch (e) {}
+  try { GM_registerMenuCommand('Open Torn Deck', function () { startArcade().open(); }); } catch (e) {}
 
   /* ================= The phone and its games (set up on first open) ================= */
   function TA_MAIN() {
@@ -688,7 +688,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.63.0';
+  const VERSION = '2.63.1';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -1037,7 +1037,7 @@
   ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { root.addEventListener(ev, function () { if (audioCtx && audioCtx.state !== 'running' && !muted) ac(); }, { capture: true, passive: true }); });
   root.innerHTML =
     '<div class="ta-backdrop"></div>' +
-    '<div class="ta-phone" role="dialog" aria-label="Torn Arcade Mobile Phone" tabindex="-1">' +
+    '<div class="ta-phone" role="dialog" aria-label="Torn Arcade" tabindex="-1">' +
       '<span class="ta-side ta-pwr" data-act="close" title="Lock phone"></span><span class="ta-side ta-v1"></span><span class="ta-side ta-v2"></span>' +
       '<div class="ta-screen">' +
         '<div class="ta-island"></div>' +
@@ -1865,7 +1865,7 @@
       '<div class="ta-group"><h3>About</h3><div class="ta-list">' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#2f7bd1">⬇️</span><div class="ta-rtext"><b>Check for updates</b><small>You have version ' + VERSION + '. Tampermonkey shows if a newer one is ready.</small></div><a class="ta-upd" href="' + UPDATE_URL + '" target="_blank" rel="noopener noreferrer">Check</a></div>' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#6a4fc4">📝</span><div class="ta-rtext"><b>What\'s new</b><small>Every update since 2.2, newest first.</small></div><a class="ta-upd" href="' + CHANGELOG_URL + '" target="_blank" rel="noopener noreferrer">Open</a></div>' +
-        '<div class="ta-about"><b>Torn Arcade · Mobile Phone</b><br>Version ' + VERSION + ' by Eaglewing [571041]<br>' +
+        '<div class="ta-about"><b>Torn Arcade · Torn Deck</b><br>Version ' + VERSION + ' by Eaglewing [571041]<br>' +
         'Everything runs on your device. The phone never loads Torn pages. If you add an API key, it only asks the official Torn API for your new events while the phone is open. It talks to no other websites unless you turn on Online play, which uses the Torn Arcade server.<br><br>&copy; 2026 Eaglewing [571041]. All rights reserved. This script may not be copied, modified or redistributed without permission.</div></div></div>';
   }
   /* Redeem codes. Only a SHA-256 fingerprint of each code is stored here, never the code itself.
