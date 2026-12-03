@@ -28,11 +28,20 @@ html,body{height:100%;background:var(--night);color:var(--bone);font-family:var(
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .hide{display:none!important}
-#loygrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;width:min(420px,100%)}
-#loygrid div{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px 2px;text-align:center;font-size:13px;line-height:1.15}
-#loygrid div b{display:block;font-family:var(--display);font-size:16px}
-#loygrid .s{border-color:var(--serum)}#loygrid .s i{color:var(--serum);font-style:normal}
-#loygrid .done{opacity:.4}#loygrid .now{border-color:var(--amber);box-shadow:0 0 10px rgba(242,176,30,.5)}
+#loyhead{width:min(440px,100%);display:flex;flex-direction:column;gap:6px;text-align:center}
+#loyhead .big{font-family:var(--display);font-size:30px;letter-spacing:2px;color:var(--amber);text-shadow:0 0 14px rgba(242,176,30,.45)}
+#loyhead .bar{height:8px;border-radius:4px;background:#ffffff14;overflow:hidden}#loyhead .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),#ffd864)}
+#loyhead .sub{font-size:14px;color:var(--steel)}#loyhead .sub b{color:var(--serum)}
+#loygrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:min(440px,100%)}
+#loygrid div{position:relative;background:linear-gradient(180deg,#1a222b,#11171d);border:1px solid var(--line);border-radius:8px;padding:6px 2px 7px;text-align:center;line-height:1.1;display:flex;flex-direction:column;align-items:center;gap:3px}
+#loygrid div .n{font-size:11px;letter-spacing:1px;color:var(--steel)}
+#loygrid div .ic{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe58a,#d69a12 60%,#8a5a00);box-shadow:0 0 6px rgba(242,176,30,.35)}
+#loygrid div .v{font-family:var(--display);font-size:15px;color:var(--bone)}
+#loygrid .s{background:linear-gradient(180deg,#123447,#0c1c27);border-color:var(--serum)}
+#loygrid .s .ic{border-radius:3px;transform:rotate(45deg) scale(.8);background:linear-gradient(135deg,#bff0ff,#3fb6e6);box-shadow:0 0 10px rgba(111,214,255,.7)}
+#loygrid .s .v{color:var(--serum)}
+#loygrid .done{opacity:.45}#loygrid .done:after{content:"\2713";position:absolute;right:5px;top:3px;color:var(--toxic);font-weight:700;font-size:14px}
+#loygrid .now{border-color:var(--amber);box-shadow:0 0 14px rgba(242,176,30,.6);transform:scale(1.04)}#loygrid .now .n{color:var(--amber);font-weight:700}
 
 /* HUD */
 #hud{position:fixed;left:0;right:0;top:0;padding:10px 12px 0;pointer-events:none;display:flex;flex-direction:column;gap:6px}
@@ -250,9 +259,10 @@ h2{font-family:var(--display);font-weight:400;font-size:34px;letter-spacing:.05e
 
 <div id="loyal" class="screen top hide">
   <h2>LOYALTY</h2>
-  <p class="note" id="loynote"></p>
-  <div id="loygrid"></div>
+  <div id="loyhead"></div>
   <button class="btn" id="loyclaim">CLAIM</button>
+  <div id="loygrid"></div>
+  <p class="note" id="loynote"></p>
   <button class="btn alt small" id="loybackb">BACK</button>
 </div>
 
@@ -1161,8 +1171,11 @@ const LOY=Array.from({length:30},(_,i)=>({c:150+Math.floor(i*150/29/10)*10,s:i==
 function loyRoll(){const t=dayNum(),L=save.loy||(save.loy={day:1,last:t,claimed:0,grace:0,streak:0});if(L.last===t)return L;const g=t-L.last;
   if(g===1)L.day++;else if(g===2&&!L.grace){L.day++;L.grace=1;}else{L.day=1;L.grace=0;L.streak=0;}if(L.day>30){L.day=1;L.grace=0;}L.last=t;L.claimed=0;store();return L;}
 function openLoyal(){$('menu').classList.add('hide');const L=loyRoll(),box=$('loygrid');box.innerHTML='';
-  LOY.forEach((d,i)=>{const e=document.createElement('div'),n=i+1;e.className=(d.s?'s ':'')+(n<L.day||(n===L.day&&L.claimed)?'done':n===L.day?'now':'');e.innerHTML='<b>'+n+'</b>'+d.c+(d.s?'<br><i>&#9670; '+d.s+'</i>':'');box.appendChild(e);});
-  $('loynote').textContent='Come back every Torn day. Coins every day, serum on every fifth day. Miss a day and it starts again (one missed day a month is forgiven).';
+  LOY.forEach((d,i)=>{const e=document.createElement('div'),n=i+1;e.className=(d.s?'s ':'')+(n===30?'s ':'')+(n<L.day||(n===L.day&&L.claimed)?'done':n===L.day?'now':'');
+    e.innerHTML='<span class="n">'+(n===L.day?'TODAY':'DAY '+n)+'</span><span class="ic"></span><span class="v">'+(d.s?'+'+d.s+' serum':'+'+d.c)+'</span>'+(d.s?'<span class="n">+'+d.c+' coins</span>':'');box.appendChild(e);});
+  const nx=LOY.findIndex((d,i)=>d.s&&i+1>L.day-(L.claimed?0:1));
+  $('loyhead').innerHTML='<div class="big">DAY '+L.day+' / 30</div><div class="bar"><i style="width:'+Math.round((L.day-(L.claimed?0:1))/30*100)+'%"></i></div><div class="sub">'+(nx>=0?'Next serum: <b>day '+(nx+1)+'</b> (+'+LOY[nx].s+')':'')+'</div>';
+  $('loynote').textContent='Come back every Torn day. Coins every day, serum every fifth day and 25 serum on day 30. Miss a day and it starts again (one missed day a month is forgiven).';
   $('loyclaim').disabled=!!L.claimed;$('loyclaim').textContent=L.claimed?'COME BACK TOMORROW':'CLAIM DAY '+L.day;$('loyal').classList.remove('hide');}
 function showMenu(){
   ['over','shop','pause','levelup','stages','codex','settings','achv','revive'].forEach(s=>$(s).classList.add('hide'));$('hud').classList.add('hide');$('stg').classList.add('hide');$('menu').classList.remove('hide');

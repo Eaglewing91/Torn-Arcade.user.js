@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.66.2 — 2026-12-03
+### Changed
+- **Better loyalty calendars** in Tornie Triad (Daily reward) and Rotfall: a "Day 7 of 30" header with a progress bar and the next big reward, a large Claim button at the top showing what you get, today's day glowing, ticks on the days you've claimed, and the card and serum days picked out in their own colours.
+
 ## 2.66.1 — 2026-12-03 (server)
 ### Changed
 - **Tornie Triad ranks need 5 times the XP:** Pickpocket 75, Hustler 200, Dealer 400, Enforcer 700, Fixer 1,100, Lieutenant 1,600, Underboss 2,250, Kingpin 3,100, Legend 4,250. Your XP is kept; your rank is worked out again from it.
