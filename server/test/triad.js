@@ -8,6 +8,9 @@ const sql = s => execFileSync('psql', PG.concat(['-c', s]), { encoding: 'utf8' }
 const KEYS = { AAAAAAAAAAAAAAAA: { id: 571041, name: 'Eaglewing' }, BBBBBBBBBBBBBBBB: { id: 2, name: 'Duke' }, CCCCCCCCCCCCCCCC: { id: 3, name: 'Leslie' } };
 const fake = http.createServer((q, s) => { const k = (q.headers.authorization || '').replace('ApiKey ', ''); s.end(JSON.stringify(KEYS[k] ? { profile: KEYS[k] } : { error: { code: 2, error: 'x' } })); }).listen(5871);
 const fails = [];
+// a stand-in for the developer's signing key, so card codes can be tested
+const kp = require('crypto').generateKeyPairSync('ec', { namedCurve: 'P-256' }), PUB = kp.publicKey.export({ format: 'jwk' });
+const cardCode = p => { const data = Buffer.from(JSON.stringify(p)); return 'CARD-' + data.toString('base64url') + '.' + require('crypto').sign('sha256', data, { key: kp.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url'); };
 function check(n, ok, x) { console.log((ok ? 'ok   ' : 'FAIL ') + n + (x !== undefined && !ok ? '  ' + JSON.stringify(x).slice(0, 400) : '')); if (!ok) fails.push(n); }
 async function call(m, p, body, tok) {
   const h = { 'Content-Type': 'application/json', 'X-Arcade-Version': '2.59.0' }; if (tok) h.Authorization = 'Bearer ' + tok;
@@ -31,8 +34,8 @@ async function playOut(id, toks) {
   return null;
 }
 (async () => {
-  sql('DROP TABLE IF EXISTS triad_players, triad_games, triad_sends, triad_pvp_days, tornie_ids, trade_flags, trade_bans, chess_games, server_jobs, tornie_trades, tt_games, cloud_saves, scores, ratings, tokens, accounts CASCADE');
-  const srv = spawn('node', [path.join(__dirname, '../src/server.js')], { env: Object.assign({}, process.env, { PORT: '5870', DATABASE_URL: 'postgres://postgres@localhost:5433/arcade', TORN_API: 'http://127.0.0.1:5871', NODE_PATH: path.join(__dirname, 'shim'), TRIAD_TURN_MS: '1200', TRIAD_PICK_MS: '1500' }), stdio: ['ignore', 'pipe', 'pipe'] });
+  sql('DROP TABLE IF EXISTS triad_codes, triad_players, triad_games, triad_sends, triad_pvp_days, tornie_ids, trade_flags, trade_bans, chess_games, server_jobs, tornie_trades, tt_games, cloud_saves, scores, ratings, tokens, accounts CASCADE');
+  const srv = spawn('node', [path.join(__dirname, '../src/server.js')], { env: Object.assign({}, process.env, { PORT: '5870', DATABASE_URL: 'postgres://postgres@localhost:5433/arcade', TORN_API: 'http://127.0.0.1:5871', NODE_PATH: path.join(__dirname, 'shim'), TRIAD_TURN_MS: '1200', TRIAD_PICK_MS: '1500', TRIAD_CODE_KEY: JSON.stringify(PUB) }), stdio: ['ignore', 'pipe', 'pipe'] });
   let logs = ''; srv.stdout.on('data', d => logs += d); srv.stderr.on('data', d => logs += d);
   for (let i = 0; i < 80 && !/port 5870/.test(logs); i++) await sleep(100);
   try {
@@ -122,11 +125,20 @@ async function playOut(id, toks) {
     r = await call('POST', '/v1/triad/send', { to: 2, n: 4 }, A); check('never below 5 cards', r.status === 400 && r.body.error === 'keep_five', r.body);
     r = await call('POST', '/v1/triad/send', { to: 571041, n: 4 }, A); check('not to yourself', r.status === 400);
 
+    // card codes from the developer
+    let code = cardCode({ i: 'ABCD1234', t: 571041, c: [178, 178, 110], n: 'Thanks for testing!' });
+    r = await call('POST', '/v1/triad/redeem', { code: code }, B); check('a card code is only for its player', r.status === 400 && /another player/.test(r.body.message), r.body);
+    r = await call('POST', '/v1/triad/redeem', { code: code }, A); check('a card code adds its cards', r.status === 200 && r.body.p.cards[178] === 2 && r.body.p.cards[110] === 1 && r.body.note === 'Thanks for testing!', r.body);
+    r = await call('POST', '/v1/triad/redeem', { code: code }, A); check('a card code works once', r.status === 400 && r.body.error === 'used');
+    r = await call('POST', '/v1/triad/redeem', { code: code.replace(/^CARD-./, 'CARD-B') }, A); check('a changed code is refused', r.status === 400 && r.body.error === 'bad_code');
+    r = await call('POST', '/v1/triad/redeem', { code: cardCode({ i: 'OLD12345', t: 571041, c: [1], x: 20200101 }) }, A); check('an expired code is refused', r.status === 400 && /expired/.test(r.body.message));
+    r = await call('POST', '/v1/triad/redeem', { code: cardCode({ i: 'BIG12345', t: 571041, c: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] }) }, A); check('up to 10 cards a code', r.status === 400);
+
     // leaderboards: written by the server only
     r = await call('POST', '/v1/scores', { scores: { 'triad:wins': 999 } }, A); check('phones can\'t send Tornie Triad scores', r.body.rejected.includes('triad:wins'));
     r = await call('GET', '/v1/leaderboard/triad:log?limit=10', null, A); check('Card Log board', r.status === 200 && r.body.players.length >= 2 && r.body.me.rank, r.body);
     r = await call('GET', '/v1/leaderboard/triad:loyal', null, A); check('Most Loyal board', r.status === 200 && r.body.players.some(p => p.name === 'Eaglewing'));
-    r = await call('GET', '/v1/leaderboard/triad:myth', null, B); check('Mythicals board', r.body.players.length === 1 && r.body.players[0].name === 'Duke' && r.body.players[0].value === 1, r.body);
+    r = await call('GET', '/v1/leaderboard/triad:myth', null, B); check('Mythicals board', r.body.players.some(p => p.name === 'Duke' && p.value === 1), r.body);
     for (const k of ['wins', 'streak', 'cards', 'ur', 'xp', 'perfect', 'combo', 'week']) { r = await call('GET', '/v1/leaderboard/triad:' + k, null, A); if (r.status !== 200) check('board ' + k, false, r.body); }
     check('all 12 boards answer', true);
 

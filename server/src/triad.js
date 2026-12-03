@@ -45,10 +45,37 @@ CREATE TABLE IF NOT EXISTS triad_sends (
   at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS triad_sends_to ON triad_sends(to_acc, seen);
+CREATE TABLE IF NOT EXISTS triad_codes (
+  id          TEXT PRIMARY KEY,                -- a card code's id: each code works once
+  account_id  BIGINT REFERENCES accounts(id) ON DELETE SET NULL,
+  cards       TEXT NOT NULL,
+  at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS triad_pvp_days (
   day TEXT NOT NULL, lo BIGINT NOT NULL, hi BIGINT NOT NULL, PRIMARY KEY (day, lo, hi)
 );
 `;
+
+/* ---------- card codes from the developer: CARD-<payload>.<signature>, signed in the Dev app with the developer's
+   private key (ECDSA P-256). Only the matching public key is here, so codes can't be made or changed by anyone else.
+   Payload: { i: code id, t: Torn ID it's for, c: [card numbers, up to 10], x: last day YYYYMMDD (optional), n: note } ---------- */
+const GIFT_PUBLIC_KEY = process.env.TRIAD_CODE_KEY ? JSON.parse(process.env.TRIAD_CODE_KEY) : { kty: 'EC', crv: 'P-256', x: 'u0JQt6vaTCu7Sizjr1taVL4oR361l4kKayhHGOfFNUk', y: 'SWKk4vFpjqVUlanSTO0OYaUehXL1t1JDRpDPysdi9RI' };   // the same public key as the phone's gift codes (TRIAD_CODE_KEY: tests only)
+let codeKey = null;
+function readCode(code, tornId) {
+  code = String(code || '').trim();
+  const m = /^CARD-([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/i.exec(code); if (!m) return { err: 'That isn\'t a card code.' };
+  let p;
+  try {
+    codeKey = codeKey || crypto.createPublicKey({ key: GIFT_PUBLIC_KEY, format: 'jwk' });
+    const data = Buffer.from(m[1], 'base64url'), sig = Buffer.from(m[2], 'base64url');
+    if (!crypto.verify('sha256', data, { key: codeKey, dsaEncoding: 'ieee-p1363' }, sig)) return { err: 'That card code isn\'t valid.' };
+    p = JSON.parse(data.toString('utf8'));
+  } catch (e) { return { err: 'That card code isn\'t valid.' }; }
+  if (!p || typeof p.i !== 'string' || !/^[A-Za-z0-9]{4,16}$/.test(p.i) || !Array.isArray(p.c) || !p.c.length || p.c.length > 10 || !p.c.every(function (n) { return Number.isInteger(n) && n >= 1 && n <= 257; })) return { err: 'That card code isn\'t valid.' };
+  if (p.t !== tornId) return { err: 'That card code is for another player.' };
+  if (p.x) { const d = new Date(), today = d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); if (today > p.x) return { err: 'That card code has expired.' }; }
+  return { p: p };
+}
 
 /* ---------- one change at a time: every collection change runs in this queue, so nothing is spent or moved twice ---------- */
 let chain = Promise.resolve();
@@ -434,6 +461,19 @@ async function route(req, res, url, c) {
         seats: [{ acc: me.id, tornId: me.torn_id, name: me.name, st: 'host', hand: b.hand }, to ? { acc: null, tornId: to, name: '[' + to + ']', st: 'pending' } : { acc: null, tornId: 0, name: 'Open seat', st: 'open' }] };
       const g = await create(d);
       c.send(res, 200, { game: view(g, me), matched: false });
+    });
+  }
+  // A card code from the developer: once, for the player it was made for
+  if (path === '/v1/triad/redeem' && method === 'POST') {
+    if (c.limited(c.ip, 'trcode', 20, 10 * 60000)) return c.fail(res, 429, 'slow_down', 'Too many tries. Wait a few minutes.');
+    const b = await c.readBody(req);
+    return serial(async function () {
+      const chk = readCode(b.code, me.torn_id); if (chk.err) return c.fail(res, 400, 'bad_code', chk.err);
+      const P = await load(me.id); if (!P) return c.fail(res, 400, 'no_profile', 'Open Tornie Triad first.');
+      const ins = await db.q('INSERT INTO triad_codes (id, account_id, cards) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING RETURNING id', [chk.p.i, me.id, chk.p.c.join(',')]);
+      if (!ins.rows.length) return c.fail(res, 400, 'used', 'That card code has already been used.');
+      chk.p.c.forEach(function (n) { give(P, n); }); const tiers = tiersDone(P); await store(me.id, P);
+      c.send(res, 200, { p: pv(P), got: chk.p.c, note: typeof chk.p.n === 'string' ? chk.p.n.slice(0, 120) : '', tiers: tiers });
     });
   }
   if (path === '/v1/triad/lobby' && method === 'GET') return c.send(res, 200, lobby(me));

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.59.1
+// @version      2.60.0
 // @description  Adds a Mobile Phone link to Torn's sidebar that opens a mobile phone with seven game apps and a Legends folder for Legend of Aethra (a separate, optional game script): Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online) and Flappy Torn. Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -98,7 +98,8 @@
  *   talks to any other website. Every image and sound is built into the
  *   script or comes from the optional Art Packs below.
  * - GIFT CODES: the developer can send players signed gift codes (Tornies,
- *   items or money), redeemed in Settings > Redeem code. Each code is for one
+ *   items or money; or Tornie Triad cards, checked by the Torn Arcade
+ *   server), redeemed in Settings > Redeem code. Each code is for one
  *   Torn ID and works once. They are checked in your browser with the
  *   developer's public key (Web Crypto); nothing is requested. Your Torn ID
  *   is read from the Torn page you are viewing, never requested.
@@ -224,7 +225,7 @@
  *                          Arcade server: your Torn ID, name, best scores,
  *                          online rating, online game records, Tornie
  *                          trades, your Tornie Triad card collection, play
- *                          tokens, XP and cards sent or received, and, if
+ *                          tokens, XP, cards sent or received and card codes redeemed, and, if
  *                          you turn them on, cloud saves of
  *                          your game progress; on this device: a sign-in
  *                          token). Persistent - forever for trade
@@ -704,7 +705,7 @@
   };
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { laGame: 1, pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
-  const VERSION = '2.59.1';
+  const VERSION = '2.60.0';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -1392,7 +1393,7 @@
      - Torn Arcade holds only the matching PUBLIC key, which can check codes but can't make them.
      Every code is for one Torn ID and works once. Nothing here makes any request. */
   const DEV_ID = 571041, DEV_ITER = 600000;
-  const DEV = { priv: null, timer: 0, msg: '', code: '' };
+  const DEV = { priv: null, timer: 0, msg: '', code: '', ccode: '' };
   function devB64(u) { return btoa(String.fromCharCode.apply(null, Array.from(new Uint8Array(u)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function devUnB64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
   function devIsMe() { try { return !!(games.pocket && games.pocket.myId && games.pocket.myId() === DEV_ID); } catch (e) { return false; } }
@@ -1412,7 +1413,7 @@
     return JSON.parse(new TextDecoder().decode(pt));
   }
   function devArm() { clearTimeout(DEV.timer); DEV.timer = setTimeout(devLockNow, 10 * 60 * 1000); }
-  function devLockNow() { DEV.priv = null; DEV.code = ''; clearTimeout(DEV.timer); if (current === 'dev') renderDev(); }
+  function devLockNow() { DEV.priv = null; DEV.code = ''; DEV.ccode = ''; clearTimeout(DEV.timer); if (current === 'dev') renderDev(); }
   function devPassOk(p) { return typeof p === 'string' && p.length >= 10 && !/^(.)\1+$/.test(p); }
   function devDownload(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000); }
   function devRid() { const al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(10)); return Array.from(r, function (x) { return al[x % al.length]; }).join(''); }
@@ -1517,6 +1518,14 @@
       '<div class="ta-devbtns"><button type="button" class="ta-btn" data-dev="make">Make code</button><button type="button" class="ta-btn ta-btn-alt" data-dev="lock">Lock</button></div>' +
       (DEV.code ? '<p class="ta-devnote">Gift code (players paste it into Settings → Redeem code):</p><div class="ta-devcode ta-devgift">' + esc(DEV.code) + '</div><div class="ta-devbtns"><button type="button" class="ta-btn" data-dev="copycode">Copy code</button></div>' : '') +
       '</div></div></div>' +
+      '<div class="ta-group"><h3>Make a Tornie Triad card code</h3><div class="ta-list"><div class="ta-devform">' +
+      '<label>For Torn ID (required: each code works once, for this player only)<input class="ta-devin" data-f="cto" inputmode="numeric" value="' + esc(devProfileId()) + '"></label>' +
+      '<label>Works until (optional)<input class="ta-devin" data-f="cexp" type="date"></label>' +
+      '<label>Message shown when redeemed (optional)<input class="ta-devin" data-f="cnote" maxlength="120"></label>' +
+      '<div class="ta-devsub">Cards (up to 10)</div><div class="ta-devcards"></div><button type="button" class="ta-btn ta-btn-alt" data-dev="addcard">+ Card</button>' +
+      '<div class="ta-devbtns"><button type="button" class="ta-btn" data-dev="makecard">Make card code</button></div>' +
+      (DEV.ccode ? '<p class="ta-devnote">Card code (players paste it into Settings → Redeem code, or Tornie Triad → Card Log; needs Online play):</p><div class="ta-devcode ta-devgift">' + esc(DEV.ccode) + '</div><div class="ta-devbtns"><button type="button" class="ta-btn" data-dev="copyccode">Copy code</button></div>' : '') +
+      '</div></div></div>' +
       '<div class="ta-group"><h3>Codes made (' + log.length + ')</h3><div class="ta-list">' + (log.slice(0, 30).map(function (e, k) { return '<div class="ta-row"><div class="ta-rtext"><b>' + esc(e.id) + ' · for ' + esc(e.to) + '</b><small>' + esc(e.when) + ' · ' + esc(e.what) + '</small></div><button type="button" class="ta-btn ta-btn-alt ta-mapbtn" data-dev="copylog" data-k="' + k + '">Copy</button></div>'; }).join('') || '<div class="ta-row"><div class="ta-rtext"><small>No codes yet.</small></div></div>') + '</div></div>' +
       '<div class="ta-group"><h3>Key</h3><div class="ta-list"><div class="ta-devform"><div class="ta-devbtns"><button type="button" class="ta-btn ta-btn-alt" data-dev="copypub">Copy public key</button><button type="button" class="ta-btn ta-btn-alt" data-dev="backup">Download encrypted backup</button><button type="button" class="ta-btn ta-btn-alt" data-dev="chpass">Change passphrase</button></div>' +
       '<div class="ta-devchpass" hidden><label>Current passphrase<input type="password" class="ta-devin" data-f="old"></label><label>New passphrase<input type="password" class="ta-devin" data-f="n1"></label><label>New passphrase again<input type="password" class="ta-devin" data-f="n2"></label><div class="ta-devbtns"><button type="button" class="ta-btn" data-dev="dochpass">Save new passphrase</button></div></div></div></div></div>';
@@ -1525,11 +1534,26 @@
       d.innerHTML = '<select class="ta-devin" data-f="sp">' + spOpts + '</select><input class="ta-devin" data-f="lv" type="number" min="1" max="100" value="5" title="Level"><label class="ta-devchk"><input type="checkbox" data-f="rk"> Golden</label><label class="ta-devchk"><input type="checkbox" data-f="pf"> Perfect</label><input class="ta-devin" data-f="nk" maxlength="10" placeholder="Nickname"><button type="button" class="ta-devx" data-dev="rm">✕</button>';
       $(devBox, '.ta-devmons').appendChild(d);
     };
+    devBox._card = function () {
+      const d = document.createElement('div'); d.className = 'ta-devline';
+      d.innerHTML = '<select class="ta-devin" data-f="cn">' + devCardOpts() + '</select><input class="ta-devin" data-f="cq" type="number" min="1" max="10" value="1" title="Copies"><button type="button" class="ta-devx" data-dev="rm">✕</button>';
+      $(devBox, '.ta-devcards').appendChild(d);
+    };
+    if ($(devBox, '.ta-devcards')) devBox._card();
     devBox._item = function () {
       const d = document.createElement('div'); d.className = 'ta-devline';
       d.innerHTML = '<select class="ta-devin" data-f="it">' + itOpts + '</select><input class="ta-devin" data-f="q" type="number" min="1" max="99" value="1" title="Quantity"><button type="button" class="ta-devx" data-dev="rm">✕</button>';
       $(devBox, '.ta-devitems').appendChild(d);
     };
+  }
+  // Tornie Triad cards, best tiers first, for the card code form
+  let devCardCache = '';
+  function devCardOpts() {
+    if (devCardCache) return devCardCache;
+    const E = TriadEngine(TRIAD_DATA), TN = { M: 'Mythical', UR: 'Ultra Rare' }, ord = ['M', 'UR', '5', '4', '3', '2', '1'];
+    devCardCache = E.DEX.slice().sort(function (a, b) { return ord.indexOf(a.tier) - ord.indexOf(b.tier) || a.n - b.n; })
+      .map(function (c) { return '<option value="' + c.n + '">' + (TN[c.tier] || 'Tier ' + c.tier) + ' · #' + c.n + ' ' + esc(c.name) + '</option>'; }).join('');
+    return devCardCache;
   }
   function devVal(sel, scope) { const e = $(scope || devBox, '[data-f="' + sel + '"]'); return e ? (e.type === 'checkbox' ? e.checked : e.value.trim()) : ''; }
   function devDescribe(p) {
@@ -1566,6 +1590,28 @@
         if (!t.classList.contains('ta-sure')) { t.classList.add('ta-sure'); t.textContent = 'Tap again'; return; }
         store.set('devKey', null); devLockNow(); DEV.msg = 'Key removed from this browser. Restore it from your backup to use it again.';
       } else if (a === 'addmon') { devBox._mon(); return; }
+      else if (a === 'addcard') { devBox._card(); return; }
+      else if (a === 'copyccode') { await navigator.clipboard.writeText(DEV.ccode); DEV.msg = 'Card code copied.'; }
+      else if (a === 'makecard') {
+        // Tornie Triad card code: CARD-<payload>.<signature>, checked and redeemed by the Torn Arcade server (it keeps Triad collections)
+        if (!DEV.priv) { devLockNow(); return; }
+        const to = parseInt(devVal('cto'), 10); if (!(to > 0)) throw 'Enter the Torn ID of the player the card code is for.';
+        const E = TriadEngine(TRIAD_DATA), cards = [];
+        Array.from(devBox.querySelectorAll('.ta-devcards .ta-devline')).forEach(function (row) {
+          const n = parseInt(devVal('cn', row), 10), k = parseInt(devVal('cq', row), 10);
+          if (!(n >= 1 && n <= 257)) throw 'Pick a card.'; if (!(k >= 1 && k <= 10)) throw 'Copies must be 1 to 10.';
+          for (let i = 0; i < k; i++) cards.push(n);
+        });
+        if (!cards.length) throw 'Add at least one card.'; if (cards.length > 10) throw 'Up to 10 cards per code.';
+        const p = { i: devRid(), t: to, c: cards }, ex = devVal('cexp'), note = devVal('cnote');
+        if (ex) p.x = parseInt(ex.replace(/-/g, ''), 10); if (note) p.n = note;
+        const data = new TextEncoder().encode(JSON.stringify(p)), sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, DEV.priv, data);
+        DEV.ccode = 'CARD-' + devB64(data) + '.' + devB64(sig);
+        const cnt = {}; cards.forEach(function (n) { cnt[n] = (cnt[n] || 0) + 1; });
+        const what = 'Tornie Triad: ' + Object.keys(cnt).map(function (n) { return (cnt[n] > 1 ? cnt[n] + ' × ' : '') + E.card(+n).name; }).join(', '), log = store.get('devLog', []) || [];
+        log.unshift({ when: new Date().toISOString().slice(0, 16).replace('T', ' '), id: p.i, to: to, what: what, code: DEV.ccode }); store.set('devLog', log.slice(0, 500));
+        DEV.msg = 'Card code made for Torn ID ' + to + ': ' + what + '.'; devArm();
+      }
       else if (a === 'additem') { devBox._item(); return; }
       else if (a === 'rm') { t.parentNode.remove(); return; }
       else if (a === 'chpass') { const c = $(devBox, '.ta-devchpass'); c.hidden = !c.hidden; return; }
@@ -1696,6 +1742,13 @@
     const raw = input.value.trim(), code = raw.toLowerCase();
     input.value = '';
     if (!code) return;
+    // Tornie Triad card codes from the developer: the Torn Arcade server checks them and adds the cards
+    if (/^card-/i.test(raw) && games.triad && games.triad.redeem) {
+      msg.textContent = 'Checking card code…';
+      const g = await games.triad.redeem(raw);
+      msg.textContent = g.msg; if (g.ok) sfx.win(); else sfx.miss();
+      return;
+    }
     // Signed gift codes from the developer (checked inside Tornies with the developer's public key).
     if (/^gift-/i.test(raw) && games.pocket && games.pocket.gift) {
       msg.textContent = 'Checking gift code…';
@@ -1825,7 +1878,7 @@
         '<div class="ta-cheat"><input type="password" class="ta-cheatin ta-onlkey" autocomplete="off" spellcheck="false" maxlength="16" placeholder="' + (saved ? 'Or paste a Public API key' : 'Paste a Public API key') + '"><button type="button" class="ta-btn" data-set="onlVerify"' + (onlBusy ? ' disabled' : '') + '>Verify</button></div>' +
         (!a ? '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="ta-btn" data-set="onlGuest"' + (onlBusy ? ' disabled' : '') + '>Play as a guest instead</button></div>' : '') +
         '<table class="ta-tos"><tbody>' +
-          '<tr><td>Data storage</td><td>Persistent - until account deletion (on the Torn Arcade server: your Torn ID, name, best scores, online rating, online game records, Tornie trades, your Tornie Triad card collection, play tokens, XP and cards sent or received, and, if you turn them on, cloud saves of your game progress). Persistent - forever for trade anti-cheat records (Tornie IDs and owners\' Torn IDs, refused trade attempts and trade bans)</td></tr>' +
+          '<tr><td>Data storage</td><td>Persistent - until account deletion (on the Torn Arcade server: your Torn ID, name, best scores, online rating, online game records, Tornie trades, your Tornie Triad card collection, play tokens, XP, cards sent or received and card codes redeemed, and, if you turn them on, cloud saves of your game progress). Persistent - forever for trade anti-cheat records (Tornie IDs and owners\' Torn IDs, refused trade attempts and trade bans)</td></tr>' +
           '<tr><td>Data sharing</td><td>General public (your name, Torn ID, rating and best scores on the global leaderboards); players in your online games and trades see your name, Torn ID, moves and the Tornie you offer; Tornie Triad opponents see your name, Torn ID, rank and the cards you play; players you send a card to see your name; the service owner sees trade records for anti-cheat</td></tr>' +
           '<tr><td>Purpose of use</td><td>Public community tools (global leaderboards, online Torn Territories, Chess and Tornie Triad games, Tornie trades with trade anti-cheat, and the Tornie Triad card collection)</td></tr>' +
           '<tr><td>Key storage &amp; sharing</td><td>Not stored / Not shared (sent once to the Torn Arcade server to confirm your Torn ID with api.torn.com, then forgotten)</td></tr>' +
@@ -3345,7 +3398,7 @@
       }).join('');
       const list = E.DEX.filter(function (c) { return logView === 'all' || (logView === 'own' ? have[c.n] : !have[c.n]); });
       sheet('log', 'Card Log', Object.keys(have).length + ' of 257 collected · ' + ME.p.total + ' cards',
-        bars + '<div class="ta-ttd-tabs">' + [['all', 'All'], ['own', 'Owned'], ['miss', 'Missing']].map(function (v) { return '<button type="button" data-s="lv" data-v="' + v[0] + '" class="' + (logView === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' +
+        bars + '<div class="ta-ttd-row"><input type="search" data-s="code" placeholder="Card code"><button type="button" data-s="redeem">Redeem</button></div><div class="ta-ttd-note" data-s="codemsg"></div><div class="ta-ttd-tabs">' + [['all', 'All'], ['own', 'Owned'], ['miss', 'Missing']].map(function (v) { return '<button type="button" data-s="lv" data-v="' + v[0] + '" class="' + (logView === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' +
         '<div class="ta-ttd-logg">' + list.map(function (c) { return have[c.n] ? cardHTML(c.n, 'n', 'tap', ' data-s="card"', have[c.n]) : cardHTML(c.n, 'n', 'miss'); }).join('') + '</div>');
     };
     const showInfo = function (n) {
@@ -3397,6 +3450,11 @@
         if (r.status !== 200) return sheetMsg('Loyalty', errText(r));
         ME.p = r.body.p; snd.get(); drawPick();
         showCal('<div class="ta-ttd-endh">Day ' + r.body.day + ': +' + r.body.tok + ' 🎟' + (r.body.got ? ' and a card' : '') + tierText(r.body.tiers) + '</div>' + (r.body.got ? prize([r.body.got]) : ''));
+      } else if (s === 'redeem') {
+        const v = $(q('sb'), '[data-s="code"]').value; if (!v.trim()) return;
+        t.disabled = true; const g = await games.triad.redeem(v);
+        if (!g.ok) { t.disabled = false; $(q('sb'), '[data-s="codemsg"]').textContent = g.msg; return; }
+        snd.get(); showLog(); q('sb').insertAdjacentHTML('afterbegin', '<div class="ta-ttd-endh">' + esc(g.msg) + '</div>' + prize(g.got));
       } else if (s === 'lv') { logView = t.dataset.v; showLog(); }
       else if (s === 'card') showInfo(+t.dataset.n);
       else if (s === 'back') showLog();
@@ -3469,6 +3527,14 @@
       leave: function () { stopTimers(); polling++; busy = false; clearInterval(tickT); },
       onKey: function () { return false; },
       openGame: function (id) { if (onlineReady()) mePull().then(function () { openGame(id); }); },
+      redeem: async function (code) {
+        if (!onlineReady()) return { ok: false, msg: 'Card codes need Online play: turn it on in Settings → Online and verify your Torn ID.' };
+        const r = await req('POST', '/redeem', { code: String(code || '').trim() });
+        if (r.status !== 200) return { ok: false, msg: errText(r) };
+        ME = { p: r.body.p }; if (view === 'start') drawPick();
+        const cnt = {}; r.body.got.forEach(function (n) { cnt[n] = (cnt[n] || 0) + 1; });
+        return { ok: true, msg: (r.body.note ? r.body.note + ' ' : '') + 'Tornie Triad cards added: ' + Object.keys(cnt).map(function (n) { return (cnt[n] > 1 ? cnt[n] + ' × ' : '') + E.card(+n).name; }).join(', ') + '.', got: r.body.got, note: r.body.note };
+      },
       openLobby: function () { if (onlineReady()) mePull().then(function () { if (ME) showPvp(); }); },
       viewing: function () { return G && !G.local && view === 'game' ? G.id : 0; }
     };
