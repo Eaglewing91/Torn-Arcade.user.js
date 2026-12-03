@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.62.1
+// @version      2.63.0
 // @description  Adds a Mobile Phone link to Torn's sidebar that opens a mobile phone with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -687,7 +687,7 @@
   ];
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
-  const VERSION = '2.62.1';
+  const VERSION = '2.63.0';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -933,6 +933,75 @@
     '.ta-launch[hidden]{display:none}'
   ].join('\n'));
 
+  /* Torn Deck: the handheld console (the default screen on PCs; Settings can switch back to the phone).
+     The phone's screen sits in a wide graphite body with working controls either side. Sizes come from sizeDeck(). */
+  taStyle([
+    '.ta-dk,.ta-dk-sh,.ta-root .ta-screen>.ta-dk-exit{display:none}',
+    '.ta-deck .ta-phone{width:var(--dw);height:var(--dh);padding:var(--dp);border-radius:calc(var(--dh) * .2);display:flex;align-items:center;justify-content:space-between;',
+    '  background:linear-gradient(180deg,#26292f,#17181c);box-shadow:inset 0 2px 0 #3a3d44,0 0 0 1px #0b0c0e,0 40px 100px rgba(0,0,0,.75);animation:ta-pop .2s ease}',
+    '.ta-deck .ta-phone.ta-turn-l,.ta-deck .ta-phone.ta-turn-p{animation:none}',
+    '.ta-deck .ta-screen{flex:none;width:var(--sw);height:var(--sh);border-radius:8px;background:radial-gradient(circle at 50% 40%,#162030,#05080d 70%);box-shadow:0 0 0 9px #050607,0 0 0 10px #30333a}',
+    '.ta-deck .ta-island,.ta-deck .ta-side,.ta-deck .ta-status,.ta-deck .ta-homebar{display:none}',
+    '.ta-deck .ta-app,.ta-deck.ta-land .ta-app{padding:0}',
+    '.ta-deck:not(.ta-land) .ta-app{left:calc(50% - var(--sh) * .31);right:calc(50% - var(--sh) * .31);box-shadow:0 0 0 1px #1d2633,0 0 70px rgba(0,0,0,.7)}',
+    '.ta-deck[data-app]:not([data-app=""]) .ta-home{visibility:hidden}',
+    '.ta-deck .ta-push,.ta-deck.ta-land .ta-push{top:12px;left:auto;right:12px;width:380px}',
+    /* home screen, laid out for a wide screen */
+    '.ta-root.ta-deck .ta-home{padding:calc(6px / var(--hs,1)) 0 0}',
+    '.ta-deck .ta-widget{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin:14px 24px 4px;padding:14px 120px 14px 20px}',
+    '.ta-deck .ta-widget b{font-size:44px}',
+    '.ta-deck .ta-widget span,.ta-deck .ta-widget em{margin:0}',
+    '.ta-deck .ta-lock{top:50%;margin-top:-15px;right:16px}',
+    '.ta-deck .ta-note{margin:6px 24px 0}',
+    '.ta-deck .ta-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:22px 8px;padding:20px 26px 8px}',
+    '.ta-deck .ta-appicon{width:84px;height:84px;border-radius:22px;font-size:42px}',
+    '.ta-deck .ta-appicon img{width:74px;height:74px}',
+    '.ta-deck .ta-appbtn{font-size:13px;gap:8px}',
+    '.ta-deck .ta-applabel{max-width:116px}',
+    '.ta-deck .ta-dock{margin:auto auto 16px;padding:10px 26px;gap:30px;justify-content:center}',
+    /* the controls */
+    '.ta-deck .ta-dk{display:flex;flex:none;width:var(--ss);height:100%;flex-direction:column;align-items:center;justify-content:space-evenly;padding:calc(var(--b) * .4) 0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}',
+    '.ta-dk-top{display:flex;gap:8px;align-items:center}',
+    '.ta-dk-btn{appearance:none;border:0;margin:0;padding:0;cursor:pointer;display:grid;place-items:center;background:#33363d;color:#d4d8de;font:800 calc(var(--b) * .34)/1 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;',
+    '  box-shadow:0 3px 0 #0e0f12,inset 0 1px 0 rgba(255,255,255,.08);-webkit-tap-highlight-color:transparent;touch-action:none}',
+    '.ta-dk-btn:hover{background:#3a3e46}',
+    '.ta-dk-btn.ta-dn{transform:translateY(2px);box-shadow:0 1px 0 #0e0f12;background:#43474f}',
+    '.ta-dk-sm{height:calc(var(--b) * .62);padding:0 calc(var(--b) * .3);border-radius:999px;background:#2a2d33;font-size:calc(var(--b) * .27);font-weight:700;letter-spacing:.5px;color:#aab0b9;gap:5px;display:flex}',
+    '.ta-dk-sm svg{width:calc(var(--b) * .34);height:calc(var(--b) * .34)}',
+    '.ta-dk-cross{display:grid;grid-template-columns:repeat(3,var(--b));grid-template-rows:repeat(3,var(--b))}',
+    '.ta-dk-dpad .ta-dk-btn{border-radius:6px;background:#2f3239}',
+    '.ta-dk-dpad .ta-dk-btn::before{content:"";width:0;height:0;border:calc(var(--b) * .14) solid transparent;opacity:.55}',
+    '.ta-dk-btn[data-k="up"]::before{border-bottom-color:#fff;margin-top:-30%}',
+    '.ta-dk-btn[data-k="down"]::before{border-top-color:#fff;margin-bottom:-30%}',
+    '.ta-dk-btn[data-k="left"]::before{border-right-color:#fff;margin-left:-30%}',
+    '.ta-dk-btn[data-k="right"]::before{border-left-color:#fff;margin-right:-30%}',
+    '.ta-dk-mid{background:#2f3239;border-radius:2px}',
+    '.ta-dk-abxy .ta-dk-btn{border-radius:50%;font-size:calc(var(--b) * .4)}',
+    '.ta-dk-btn[data-k="Y"]{color:#e3bc44}', '.ta-dk-btn[data-k="X"]{color:#6aa3f0}', '.ta-dk-btn[data-k="B"]{color:#f07070}', '.ta-dk-btn[data-k="A"]{color:#79d679}',
+    '.ta-dk-stick{width:calc(var(--b) * 2.5);height:calc(var(--b) * 2.5);border-radius:50%;background:#0f1013;box-shadow:inset 0 0 0 calc(var(--b) * .12) rgba(140,200,70,.3);display:grid;place-items:center;cursor:grab;touch-action:none}',
+    '.ta-dk-knob{width:56%;height:56%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#454a53,#25282e);box-shadow:0 4px 8px rgba(0,0,0,.5);pointer-events:none;transition:transform .06s}',
+    '.ta-dk-pad{width:calc(var(--b) * 2.9);height:calc(var(--b) * 2.9);border-radius:calc(var(--b) * .45);background:#202227;box-shadow:inset 0 0 0 1px #34373e}',
+    '.ta-dk-logo{font:800 calc(var(--b) * .26)/1 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:3px;color:#7d838c}',
+    '.ta-dk-led{width:7px;height:7px;border-radius:50%;background:#8cc84a;box-shadow:0 0 8px #8cc84a}',
+    '.ta-deck .ta-dk-sh{display:block;position:absolute;z-index:-1;top:-13px;width:calc(var(--ss) * 1.05);height:34px;border-radius:16px 16px 4px 4px;background:#2c2f35;cursor:pointer}',
+    '.ta-deck .ta-dk-sh.ta-dn{top:-9px}',
+    '.ta-dk-sh[data-k="L"]{left:calc(var(--dh) * .16)}', '.ta-dk-sh[data-k="R"]{right:calc(var(--dh) * .16)}',
+    /* full screen: just the screen, filling the window */
+    '.ta-dkfull .ta-backdrop{background:#000}',
+    '.ta-deck.ta-dkfull .ta-phone{left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;padding:0;border-radius:0;background:#000;box-shadow:none;animation:none}',
+    '.ta-deck.ta-dkfull .ta-dk,.ta-deck.ta-dkfull .ta-dk-sh{display:none}',
+    '.ta-deck.ta-dkfull .ta-screen{border-radius:0;box-shadow:none}',
+    '.ta-root.ta-deck.ta-dkfull .ta-screen>.ta-dk-exit{display:flex;position:absolute;z-index:80;right:8px;bottom:8px;opacity:.45}',
+    '.ta-root.ta-deck.ta-dkfull .ta-screen>.ta-dk-exit:hover{opacity:1}',
+    '.ta-deck .ta-artrow{margin-top:0;padding-top:4px}',
+    /* phones and Torn PDA held sideways: the whole window, controls either side */
+    '.ta-deck.ta-dkc .ta-phone{left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;padding:0;border-radius:0;box-shadow:none;animation:none}',
+    '.ta-deck.ta-dkc .ta-screen{border-radius:0;box-shadow:none}',
+    '.ta-deck.ta-dkc .ta-dk-pad,.ta-deck.ta-dkc .ta-dk-sh,.ta-deck.ta-dkc .ta-dk-logo{display:none}',
+    '.ta-deck.ta-dkc .ta-dk{padding:env(safe-area-inset-top,0px) 0 0}',
+    '.ta-deck.ta-dkc .ta-dk-l{padding-left:env(safe-area-inset-left,0px)}', '.ta-deck.ta-dkc .ta-dk-r{padding-right:env(safe-area-inset-right,0px)}'
+  ].join('\n'));
+
   function appArt(a) { const k = a.id; return APP_ART[k] ? '<img class="ta-appart" src="data:image/webp;base64,' + APP_ART[k] + '" alt="">' : a.icon; }
   function appIcon(a, cls) {
     return '<span class="ta-appicon' + (cls ? ' ' + cls : '') + '" style="background:linear-gradient(160deg,' + a.bg[0] + ',' + a.bg[1] + ')">' + appArt(a) + '</span>';
@@ -971,6 +1040,100 @@
     '</div>';
   const win = $(root, '.ta-phone'), main = $(root, '.ta-main'), muteBtn = $(root, '[data-act="mute"]');
   const homeEl = $(root, '.ta-home'), appEl = $(root, '.ta-app'), appTitle = $(root, '.ta-apptitle'), gridEl = $(root, '.ta-grid');
+
+  /* Torn Deck controls. Each press sends one key to the open game, exactly as the keyboard would (it never touches
+     Torn's pages): D-pad and left stick = arrow keys, A = Space, B = Back (Escape), X = Enter, Y = the game's extra
+     key, L = Shift, R = P (pause). */
+  const FS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  function dkCross(cls, keys) {
+    const pos = [[2, 1], [1, 2], [3, 2], [2, 3]];
+    return '<div class="ta-dk-cross ' + cls + '">' + keys.map(function (k, i) {
+      return '<button type="button" class="ta-dk-btn" data-k="' + k[0] + '" aria-label="' + k[1] + '" style="grid-column:' + pos[i][0] + ';grid-row:' + pos[i][1] + '">' + (k[2] || '') + '</button>';
+    }).join('') + (cls === 'ta-dk-dpad' ? '<span class="ta-dk-mid" style="grid-column:2;grid-row:2"></span>' : '') + '</div>';
+  }
+  win.insertAdjacentHTML('afterbegin',
+    '<button type="button" class="ta-dk-sh ta-dk-btn" data-k="L" aria-label="L"></button><button type="button" class="ta-dk-sh ta-dk-btn" data-k="R" aria-label="R"></button>' +
+    '<div class="ta-dk ta-dk-l"><div class="ta-dk-top"><button type="button" class="ta-dk-btn ta-dk-sm" data-dk="home">Home</button><button type="button" class="ta-dk-btn ta-dk-sm" data-dk="full" title="Full screen">' + FS_SVG + '</button></div>' +
+      '<div class="ta-dk-stick" data-stick="1"><i class="ta-dk-knob"></i></div>' +
+      dkCross('ta-dk-dpad', [['up', 'Up'], ['left', 'Left'], ['right', 'Right'], ['down', 'Down']]) +
+      '<div class="ta-dk-pad"></div><span class="ta-dk-logo">TORN DECK</span></div>');
+  win.insertAdjacentHTML('beforeend',
+    '<div class="ta-dk ta-dk-r"><div class="ta-dk-top"><button type="button" class="ta-dk-btn ta-dk-sm" data-dk="menu">Menu</button><button type="button" class="ta-dk-btn ta-dk-sm" data-dk="lock" title="Close Torn Deck">Lock</button></div>' +
+      dkCross('ta-dk-abxy', [['Y', 'Y', 'Y'], ['X', 'X', 'X'], ['B', 'B (back)', 'B'], ['A', 'A', 'A']]) +
+      '<div class="ta-dk-stick"><i class="ta-dk-knob"></i></div>' +
+      '<div class="ta-dk-pad"></div><span class="ta-dk-led"></span></div>');
+  $(root, '.ta-screen').insertAdjacentHTML('beforeend', '<button type="button" class="ta-dk-btn ta-dk-sm ta-dk-exit" data-dk="full" title="Leave full screen">' + FS_SVG + '</button>');
+  const DK_Y = { defence: 'u', territories: 'e' };
+  function dkKeyName(k) {
+    return { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', A: ' ', B: 'Escape', X: 'Enter', L: 'Shift', R: 'p' }[k] || (k === 'Y' ? DK_Y[current] || 'r' : k);
+  }
+  function dkCode(key) {
+    if (key === ' ') return 'Space';
+    if (key === 'Shift') return 'ShiftLeft';
+    if (key.length === 1) return 'Key' + key.toUpperCase();
+    return key;
+  }
+  function dkSend(k, down) {
+    if (!isOpen) return;
+    const key = dkKeyName(k), type = down ? 'keydown' : 'keyup', init = { key: key, code: dkCode(key), bubbles: true, cancelable: true, shiftKey: key === 'Shift' && down };
+    try { document.dispatchEvent(new KeyboardEvent(type, init)); } catch (e) {}
+    // games that run in their own frame (Rotfall) listen there
+    const fr = current && main.querySelector('.ta-panel.ta-on iframe');
+    if (fr) { try { const w = fr.contentWindow; w.document.dispatchEvent(new w.KeyboardEvent(type, init)); } catch (e) {} }
+  }
+  function dkFull(on) {
+    root.classList.toggle('ta-dkfull', on);
+    try {
+      if (on && !document.fullscreenElement && root.requestFullscreen) root.requestFullscreen().catch(function () {});
+      if (!on && document.fullscreenElement === root) document.exitFullscreen().catch(function () {});
+    } catch (e) {}
+    sizePhone(); relayout();
+  }
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && root.classList.contains('ta-dkfull')) { root.classList.remove('ta-dkfull'); sizePhone(); relayout(); } });
+  const dkHeld = {};
+  function dkPress(el, k, down) { el.classList.toggle('ta-dn', down); if (!!dkHeld[k] === down) return; dkHeld[k] = down; dkSend(k, down); }
+  win.addEventListener('pointerdown', function (e) {
+    const st = e.target.closest('[data-stick]');
+    if (st && win.contains(st)) { e.preventDefault(); try { st.setPointerCapture(e.pointerId); } catch (x) {} dkStick(st, e); return; }
+    const b = e.target.closest('.ta-dk-btn[data-k]');
+    if (!b || !win.contains(b)) return;
+    e.preventDefault();
+    try { b.setPointerCapture(e.pointerId); } catch (x) {}
+    dkPress(b, b.dataset.k, true);
+  });
+  function dkUp(e) {
+    const b = e.target.closest && e.target.closest('.ta-dk-btn[data-k]');
+    if (b && win.contains(b)) dkPress(b, b.dataset.k, false);
+    const st = e.target.closest && e.target.closest('[data-stick]');
+    if (st && win.contains(st)) dkStickSet(st, 0, 0, []);
+  }
+  win.addEventListener('pointerup', dkUp); win.addEventListener('pointercancel', dkUp);
+  win.addEventListener('pointermove', function (e) { const st = e.target.closest && e.target.closest('[data-stick]'); if (st && st.hasPointerCapture && st.hasPointerCapture(e.pointerId)) dkStick(st, e); });
+  win.addEventListener('contextmenu', function (e) { if (e.target.closest('.ta-dk,.ta-dk-sh')) e.preventDefault(); });
+  // The left stick works like the D-pad (up to two arrows at once for diagonals).
+  const dkStickKeys = [];
+  function dkStick(st, e) {
+    const r = st.getBoundingClientRect(), R = r.width / 2;
+    let dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R;
+    const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+    const want = [];
+    if (dx < -0.38) want.push('left'); if (dx > 0.38) want.push('right');
+    if (dy < -0.38) want.push('up'); if (dy > 0.38) want.push('down');
+    dkStickSet(st, dx, dy, want);
+  }
+  function dkStickSet(st, dx, dy, want) {
+    const kn = st.firstElementChild; if (kn) kn.style.transform = 'translate(' + (dx * 38) + '%,' + (dy * 38) + '%)';
+    dkStickKeys.slice().forEach(function (k) { if (want.indexOf(k) < 0) { dkStickKeys.splice(dkStickKeys.indexOf(k), 1); dkSend(k, false); } });
+    want.forEach(function (k) { if (dkStickKeys.indexOf(k) < 0) { dkStickKeys.push(k); dkSend(k, true); } });
+  }
+  win.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-dk]'); if (!b || !win.contains(b)) return;
+    const a = b.dataset.dk; sfx.click();
+    if (a === 'home') { if (current) goHome(); }
+    else if (a === 'menu') { if (current !== 'settings') openApp('settings'); else goHome(); }
+    else if (a === 'full') dkFull(!root.classList.contains('ta-dkfull'));
+    else if (a === 'lock') closeArcade();
+  });
   // Welcome note: shown once, to people using Torn Arcade for the first time, until they close it.
   // (Anyone who already used the beta has a saved setting such as betaSeen, so they don't see it.)
   const noteEl = $(root, '.ta-note');
@@ -1129,15 +1292,43 @@
 
   /* Phone size and orientation */
   function isFull() { return window.innerWidth <= 760 || window.innerHeight <= 520; }
+  // Torn Deck (Settings → Screen): 'big' on PCs, 'compact' on a phone or Torn PDA held sideways, '' for the phone.
+  function deckOn() { return store.get('deck', true) !== false; }
+  function deckMode() {
+    if (!deckOn()) return '';
+    if (!isFull()) return 'big';
+    return window.innerWidth > window.innerHeight && window.innerWidth >= 560 ? 'compact' : '';
+  }
+  function sizeDeck(dm) {
+    const vw = window.innerWidth, vh = window.innerHeight, cl = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+    let sw, sh, ss, dp, b;
+    if (root.classList.contains('ta-dkfull')) { sw = vw; sh = vh; ss = 0; dp = 0; b = 40; }
+    else if (dm === 'compact') { dp = 0; ss = Math.round(cl(vw * 0.16, 92, 180)); sh = vh; sw = vw - 2 * ss; b = cl(Math.min(ss / 3.3, vh * 0.105), 24, 44); }
+    else {
+      dp = 26; sh = Math.min(vh - 96, 1000);
+      for (let i = 0; i < 3; i++) {
+        ss = Math.round(cl(sh * 0.24, 112, 210));
+        const maxW = vw - 64 - 2 * ss - 2 * dp;
+        sw = Math.min(maxW, sh * 1.78);
+        if (sw < sh * 1.45) sh = maxW / 1.45; else break;
+      }
+      b = cl(sh * 0.056, 26, 48);
+    }
+    sw = Math.round(sw); sh = Math.round(sh);
+    [['--sw', sw], ['--sh', sh], ['--ss', ss], ['--dp', dp], ['--dw', sw + 2 * ss + 2 * dp], ['--dh', sh + 2 * dp], ['--b', Math.round(b)]].forEach(function (v) { root.style.setProperty(v[0], v[1] + 'px'); });
+  }
   function wantsLand(id) {
-    if (!id || isFull()) return false;
+    if (!id || (isFull() && !deckMode())) return false;
     if (LAND_APPS[id]) return true;
     return !!(games[id] && games[id].landscape && games[id].landscape());
   }
   function sizePhone() {
-    const full = isFull(), land = root.classList.contains('ta-land');
+    const dm = deckMode(), full = isFull() && !dm, land = root.classList.contains('ta-land');
+    root.classList.toggle('ta-deck', !!dm); root.classList.toggle('ta-dkc', dm === 'compact');
+    if (!dm) root.classList.remove('ta-dkfull');
     root.classList.toggle('ta-full', full);
-    if (!full) {
+    if (dm) sizeDeck(dm);
+    else if (!full) {
       const vw = window.innerWidth, vh = window.innerHeight;
       let pw, ph;
       if (land) { pw = Math.min(vw - 40, (vh - 40) / 0.5, 1120); ph = pw * 0.5; }
@@ -1163,7 +1354,7 @@
     const was = root.classList.contains('ta-land');
     root.classList.toggle('ta-land', land);
     sizePhone();
-    if (animate && was !== land) {
+    if (animate && was !== land && !root.classList.contains('ta-deck')) {
       win.classList.remove('ta-turn-l', 'ta-turn-p'); void win.offsetWidth;
       win.classList.add(land ? 'ta-turn-l' : 'ta-turn-p');
       if (!muted) seq([[0, 300, 0.05, 'sine', 0.02, 500]]);
@@ -1177,7 +1368,19 @@
     setOrientation(land, true);
     relayout();
   }
-  function relayout() { if (current && games[current] && games[current].relayout) requestAnimationFrame(function () { games[current] && games[current].relayout && games[current].relayout(); }); }
+  function relayout() { requestAnimationFrame(dkFit); if (current && games[current] && games[current].relayout) requestAnimationFrame(function () { games[current] && games[current].relayout && games[current].relayout(); }); }
+  // On the Torn Deck a game's picture grows to fill its area (keeping its shape); on the phone it keeps its own size.
+  function dkFit() {
+    const deck = root.classList.contains('ta-deck');
+    main.querySelectorAll('.ta-stage > .ta-canvas').forEach(function (c) {
+      const st = c.parentElement, on = deck && st.closest('.ta-panel.ta-on');
+      if (!on) { if (c.dataset.dkfit) { c.style.removeProperty('width'); c.style.removeProperty('height'); delete c.dataset.dkfit; } return; }
+      const cs = getComputedStyle(st), aw = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      if (!c.width || !c.height || aw <= 0 || ah <= 0) return;
+      const k = Math.min(aw / c.width, ah / c.height);
+      c.style.setProperty('width', Math.floor(c.width * k) + 'px', 'important'); c.style.setProperty('height', Math.floor(c.height * k) + 'px', 'important'); c.dataset.dkfit = '1';
+    });
+  }
 
   /* Scores app */
   const sysPanels = {};
@@ -1561,6 +1764,7 @@
     settingsBox.innerHTML =
       '<div class="ta-group"><h3>General</h3><div class="ta-list">' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#2f7bd1">🔊</span><div class="ta-rtext"><b>Sound</b><small>Game sounds and effects</small></div><button type="button" class="ta-switch' + (muted ? '' : ' ta-on') + '" data-set="sound"></button></div>' +
+        '<div class="ta-row"><span class="ta-ricon" style="background:#3a3f48">🎮</span><div class="ta-rtext"><b>Torn Deck</b><small>A bigger handheld screen with game controls. Off: the phone</small></div><button type="button" class="ta-switch' + (deckOn() ? ' ta-on' : '') + '" data-set="deck"></button></div>' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#3a8f6a">💬</span><div class="ta-rtext"><b>Torn chat over the phone</b><small>Keeps Torn\'s chat bar and chat windows on top, so you can chat while the phone is open</small></div><button type="button" class="ta-switch' + (store.get('chatOver', true) ? ' ta-on' : '') + '" data-set="chatOver"></button></div>' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#1c9a5a">🎚️</span><div class="ta-rtext"><b>Volume</b><input type="range" class="ta-vol" min="0" max="100" step="1" value="' + volume + '" aria-label="Volume"></div><span class="ta-volnum">' + volume + '%</span></div>' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#d0457a">🎨</span><div class="ta-rtext"><b>Theme</b><small>' + (artThemesReady() ? 'Colours, clock and icon style for the phone' : 'Install the Character Art pack for the illustrated theme wallpapers') + '</small><div class="ta-themes">' +
@@ -1688,6 +1892,7 @@
     if (t.dataset.wall) { store.set('wallpaper', t.dataset.wall); applyWallpaper(); sfx.click(); renderSettings(); return; }
     const k = t.dataset.set;
     if (k === 'cheat') { tryCheat(); return; }
+    if (k === 'deck') { store.set('deck', !deckOn()); t.classList.toggle('ta-on', deckOn()); sfx.click(); sizePhone(); setOrientation(wantsLand(current), false); relayout(); return; }
     if (k === 'chatOver') { const on = !store.get('chatOver', true); store.set('chatOver', on); t.classList.toggle('ta-on', on); applyChatOver(); sfx.click(); return; }
     if (k === 'rmOn') { const o = rmOpts(); o.on = !o.on; store.set('rmOpts', o); sfx.click(); if (o.on) rmStart(); else rmStop(); renderSettings(); return; }
     if (k === 'keySave') { saveKey(); return; }
@@ -2197,6 +2402,7 @@
     main.scrollTop = 0;
     setOrientation(wantsLand(id), true);
     if (games[id]) requestAnimationFrame(function () { if (current === id && isOpen) games[id].enter(); });
+    setTimeout(dkFit, 60);
   }
   function goHome() {
     tornLeft();
