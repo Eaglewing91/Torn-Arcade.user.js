@@ -8,6 +8,19 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.59.0 — 2026-12-03 (server 1.10.0)
+### Added
+- **Tornie Triad online** (with Online play on and your Torn ID verified). The server keeps your card collection and runs every online game, so cards, tokens and XP can't be faked.
+  - **Your collection:** 10 starter cards plus a bonus card. More come from Real Games, the 30-day **loyalty calendar** (tokens every day, a card every 5th day) and **Trade up** in the **Card Log** (5 spare cards of a tier for one of the next tier). Completing a whole tier gives bonus tokens.
+  - **Real Game:** 1 play token (10 free every Torn day; bonus tokens stack to 30). The winner picks one of the loser's 5 cards, face down. A draw moves nothing, and a player with only 5 cards keeps them. Win: 3 + the opponent's rank in XP; draw 2; loss 1. Each rank-up gives 3 tokens.
+  - **Practice Game:** free, 1 XP for a win, no cards change hands.
+  - **Against other players:** invite by Torn ID or Quick match, as a Real Game (1 a day with the same player) or a Practice Game. 45 seconds a turn; run out of time and a card is played for you, up to 3 times. Invites and your turn show as notifications on the phone.
+  - **Send Card:** up to 3 cards a day to another player who has played. Mythicals too. You always keep at least 5.
+  - **12 leaderboards** in the Leaderboards app: Most Wins, Top Duelists (rating from Real Games between players), This Week, Win Streak, Card Log, Most Cards, Mythicals, Ultra Rares, Top Rank, Perfect Games, Combo Kings and Most Loyal.
+- Offline, Tornie Triad stays as it was: Practice Games with every Tornie as a card, on your device.
+### Changed
+- Terms of Service (Online play): the server now also keeps your Tornie Triad collection, tokens, XP and cards sent or received; opponents see your name, Torn ID, rank and the cards you play.
+
 ## 2.58.0 — 2026-12-03
 ### Added
 - **Tornie Triad**, a new app on the home screen: a card game with your Tornies on a 3×3 board. Every Tornie (1–179, and 180–257 with Ravenport) is a card with four numbers and a tier: Tier 1–5, Ultra Rare and Mythical. Place your five cards in turn and flip your opponent's by beating the touching number.

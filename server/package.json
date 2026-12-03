@@ -1,6 +1,6 @@
 {
   "name": "torn-arcade-server",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "private": true,
   "description": "Server for Torn Arcade online play: sign-in with a Torn ID, global leaderboards, online Torn Territories and safe Tornie trades.",
   "license": "UNLICENSED",
@@ -8,7 +8,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node test/run.js && node test/online.js && node test/saves.js"
+    "test": "node test/run.js && node test/online.js && node test/saves.js && node test/triad.js"
   },
   "dependencies": {
     "pg": "^8.13.1"

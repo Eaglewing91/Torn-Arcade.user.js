@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.58.0
+// @version      2.59.0
 // @description  Adds a Mobile Phone link to Torn's sidebar that opens a mobile phone with seven game apps and a Legends folder for Legend of Aethra (a separate, optional game script): Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online) and Flappy Torn. Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -223,7 +223,9 @@
  * - Data Storage:          Persistent - until account deletion (on the Torn
  *                          Arcade server: your Torn ID, name, best scores,
  *                          online rating, online game records, Tornie
- *                          trades and, if you turn them on, cloud saves of
+ *                          trades, your Tornie Triad card collection, play
+ *                          tokens, XP and cards sent or received, and, if
+ *                          you turn them on, cloud saves of
  *                          your game progress; on this device: a sign-in
  *                          token). Persistent - forever for trade
  *                          anti-cheat records (Tornie IDs and owners' Torn
@@ -231,11 +233,15 @@
  * - Data Sharing:          General public (your name, Torn ID, rating and
  *                          best scores on the global leaderboards); players
  *                          in your online games and trades see your name,
- *                          Torn ID, moves and the Tornie you offer; the
+ *                          Torn ID, moves and the Tornie you offer; Tornie
+ *                          Triad opponents see your name, Torn ID, rank and
+ *                          the cards you play; players you send a card to
+ *                          see your name; the
  *                          service owner sees trade records for anti-cheat
  * - Purpose of Use:        Public community tools (global leaderboards,
- *                          online Torn Territories and Chess games and
- *                          Tornie trades, with trade anti-cheat)
+ *                          online Torn Territories, Chess and Tornie Triad
+ *                          games, Tornie trades with trade anti-cheat, and
+ *                          the Tornie Triad card collection)
  * - Key Storage & Sharing: Not stored / Not shared (sent once to the Torn
  *                          Arcade server to confirm your Torn ID with
  *                          api.torn.com, then forgotten)
@@ -697,7 +703,7 @@
   };
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { laGame: 1, pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
-  const VERSION = '2.58.0';
+  const VERSION = '2.59.0';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -1818,9 +1824,9 @@
         '<div class="ta-cheat"><input type="password" class="ta-cheatin ta-onlkey" autocomplete="off" spellcheck="false" maxlength="16" placeholder="' + (saved ? 'Or paste a Public API key' : 'Paste a Public API key') + '"><button type="button" class="ta-btn" data-set="onlVerify"' + (onlBusy ? ' disabled' : '') + '>Verify</button></div>' +
         (!a ? '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="ta-btn" data-set="onlGuest"' + (onlBusy ? ' disabled' : '') + '>Play as a guest instead</button></div>' : '') +
         '<table class="ta-tos"><tbody>' +
-          '<tr><td>Data storage</td><td>Persistent - until account deletion (on the Torn Arcade server: your Torn ID, name, best scores, online rating, online game records, Tornie trades and, if you turn them on, cloud saves of your game progress). Persistent - forever for trade anti-cheat records (Tornie IDs and owners\' Torn IDs, refused trade attempts and trade bans)</td></tr>' +
-          '<tr><td>Data sharing</td><td>General public (your name, Torn ID, rating and best scores on the global leaderboards); players in your online games and trades see your name, Torn ID, moves and the Tornie you offer; the service owner sees trade records for anti-cheat</td></tr>' +
-          '<tr><td>Purpose of use</td><td>Public community tools (global leaderboards, online Torn Territories and Chess games and Tornie trades, with trade anti-cheat)</td></tr>' +
+          '<tr><td>Data storage</td><td>Persistent - until account deletion (on the Torn Arcade server: your Torn ID, name, best scores, online rating, online game records, Tornie trades, your Tornie Triad card collection, play tokens, XP and cards sent or received, and, if you turn them on, cloud saves of your game progress). Persistent - forever for trade anti-cheat records (Tornie IDs and owners\' Torn IDs, refused trade attempts and trade bans)</td></tr>' +
+          '<tr><td>Data sharing</td><td>General public (your name, Torn ID, rating and best scores on the global leaderboards); players in your online games and trades see your name, Torn ID, moves and the Tornie you offer; Tornie Triad opponents see your name, Torn ID, rank and the cards you play; players you send a card to see your name; the service owner sees trade records for anti-cheat</td></tr>' +
+          '<tr><td>Purpose of use</td><td>Public community tools (global leaderboards, online Torn Territories, Chess and Tornie Triad games, Tornie trades with trade anti-cheat, and the Tornie Triad card collection)</td></tr>' +
           '<tr><td>Key storage &amp; sharing</td><td>Not stored / Not shared (sent once to the Torn Arcade server to confirm your Torn ID with api.torn.com, then forgotten)</td></tr>' +
           '<tr><td>Key access level</td><td>Public (user → basic). Your saved custom key (key 1 or key 2) also works; only your name and Torn ID are read.</td></tr>' +
         '</tbody></table>' +
@@ -2041,6 +2047,12 @@
     const r = await onlReq('GET', '/v1/inbox');
     if (r.status !== 200) return;
     const first = !inboxSeen; if (first) inboxSeen = {};
+    (r.body.invites || []).filter(function (x) { return x.game === 'triad'; }).forEach(function (x) { const k = 'di' + x.id; if (!inboxSeen[k]) { inboxSeen[k] = 1; onNote('Tornie Triad', x.from + ' [' + x.fromId + '] invited you to a ' + (x.real ? 'Real Game' : 'Practice Game') + '. Tap to answer.', function () { openApp('triad'); games.triad.openLobby(); }); } });
+    (r.body.turns || []).filter(function (x) { return x.game === 'triad'; }).forEach(function (x) {
+      const watching = current === 'triad' && games.triad.viewing() === x.id, k = 'dt' + x.id + (x.pick ? 'p' : '');
+      if (!watching && !inboxSeen[k]) { inboxSeen[k] = 1; setTimeout(function () { delete inboxSeen[k]; }, 60000); onNote('Tornie Triad', x.pick ? 'You won. Pick your card.' : 'It\'s your turn. ' + Math.ceil((x.left || 0) / 1000) + ' seconds left.', function () { openApp('triad'); games.triad.openGame(x.id); }); }
+    });
+    r.body.invites = (r.body.invites || []).filter(function (x) { return x.game !== 'triad'; }); r.body.turns = (r.body.turns || []).filter(function (x) { return x.game !== 'triad'; });
     (r.body.invites || []).filter(function (x) { return x.game === 'chess'; }).forEach(function (x) { const k = 'ci' + x.id; if (!inboxSeen[k]) { inboxSeen[k] = 1; onNote('Chess', x.from + ' [' + x.fromId + '] invited you to a game of chess. Tap to answer.', function () { openApp('chess'); games.chess.openOnline(0); }); } });
     (r.body.turns || []).filter(function (x) { return x.game === 'chess'; }).forEach(function (x) {
       const watching = current === 'chess' && games.chess.viewing && games.chess.viewing() === x.id;
@@ -2078,7 +2090,8 @@
     { id: 'bogies', boards: [['bogies:total', 'Total score']] },
     { id: 'defence', boards: [['defence:total', 'Total score'], ['defence:wave', 'Highest wave']] },
     { id: 'eggdash', boards: [['eggdash:endless', 'Best score']] },
-    { id: 'flappy', boards: [['flappy:hard', 'Best score']] }
+    { id: 'flappy', boards: [['flappy:hard', 'Best score']] },
+    { id: 'triad', boards: [['triad:wins', 'Most Wins'], ['triad', 'Top Duelists'], ['triad:week', 'This Week'], ['triad:streak', 'Win Streak'], ['triad:log', 'Card Log'], ['triad:cards', 'Most Cards'], ['triad:myth', 'Mythicals'], ['triad:ur', 'Ultra Rares'], ['triad:xp', 'Top Rank'], ['triad:perfect', 'Perfect Games'], ['triad:combo', 'Combo Kings'], ['triad:loyal', 'Most Loyal']] }   // all made by the server from the games it ran
   ];
   const lbCache = {};
   let lbTab = 'mine', lbGame = 'territories', lbBoard = 'territories', syncT = 0, lbSynced = 0;
@@ -2090,6 +2103,8 @@
     if (board.indexOf('defence:') === 0) return 'Wave ' + v;
     if (board === 'tornies:caught') return v + '/179';
     if (board === 'tornies:medals') return v + '/8';
+    if (board === 'triad:log') return v + '/257';
+    if (board === 'triad:xp') return Number(v).toLocaleString('en-GB') + ' XP';
     if (board === 'tornies:time') { const h = Math.floor(v / 3600), m = Math.floor(v / 60) % 60; return h + 'h ' + (m < 10 ? '0' : '') + m + 'm'; }
     return Number(v).toLocaleString('en-GB');
   }
@@ -2155,7 +2170,7 @@
     const g = LB_GAMES.find(function (x) { return x.id === lbGame; }) || LB_GAMES[0];
     let h = '<div class="ta-lbgames">' + LB_GAMES.map(function (x) { const a = appInfo(x.id); return a ? '<button type="button" class="ta-lbgame' + (x.id === g.id ? ' ta-on' : '') + '" data-lbg="' + x.id + '" title="' + esc(a.title || a.name) + '">' + iconSmall(a) + '<span>' + esc(a.name) + '</span></button>' : ''; }).join('') + '</div>';
     if (g.boards.length > 1) h += '<div class="ta-lbmodes">' + g.boards.map(function (b) { return '<button type="button" class="ta-lbmode' + (b[0] === lbBoard ? ' ta-on' : '') + '" data-lbb="' + b[0] + '">' + esc(b[1]) + '</button>'; }).join('') + '</div>';
-    const bname = (g.boards.find(function (b) { return b[0] === lbBoard; }) || g.boards[0])[1], c = lbCache[lbBoard], rated = lbBoard.indexOf('territories') === 0 || lbBoard === 'chess';
+    const bname = (g.boards.find(function (b) { return b[0] === lbBoard; }) || g.boards[0])[1], c = lbCache[lbBoard], rated = lbBoard.indexOf('territories') === 0 || lbBoard === 'chess' || lbBoard === 'triad';
     let body;
     if (!c || c.loading) body = '<div class="ta-row"><div class="ta-rtext"><small>Loading…</small></div></div>';
     else if (c.error) body = '<div class="ta-row"><div class="ta-rtext"><small>' + esc(c.error) + '</small></div><button type="button" class="ta-btn" data-lb="retry">Retry</button></div>';
@@ -2859,35 +2874,80 @@
     const copy = function (b) { return b.map(function (x) { return x && { n: x.n, own: x.own }; }); };
     const moves = function (b, hand) { const out = []; hand.forEach(function (n, hi) { for (let i = 0; i < 9; i++) if (!b[i]) out.push({ hi: hi, i: i, n: n }); }); return out; };
     const tryMove = function (b, m, who, R) { const c = copy(b); c[m.i] = { n: m.n, own: who }; return { b: c, flips: resolve(c, m.i, who, R).flips.length }; };
-    // the computer's move for 'r': careless ones half the time play anything, better ones keep strong cards back,
+    // the computer's move for side me ('r' unless given): careless ones half the time play anything, better ones keep strong cards back,
     // cover weak sides next to empty squares, and the best subtract the player's best reply
-    const aiMove = function (b, hand, foeHand, skill, R) {
+    const aiMove = function (b, hand, foeHand, skill, R, me) {
+      me = me || 'r'; const foe = me === 'r' ? 'b' : 'r';
       const all = moves(b, hand); if (!all.length) return null;
       if (skill === 0 && rnd() < 0.5) return pick(all);
       let best = null;
       all.forEach(function (m) {
-        const t = tryMove(b, m, 'r', R), c = card(m.n); let sc = t.flips * 10;
+        const t = tryMove(b, m, me, R), c = card(m.n); let sc = t.flips * 10;
         if (skill >= 2) { sc -= c.L * 0.6; DIRS.forEach(function (d) { const j = near(m.i, d); if (j >= 0 && !t.b[j]) sc -= (10 - c.r[d[2]]) * 0.35; }); }
-        if (skill >= 3) { let worst = 0; moves(t.b, foeHand).forEach(function (o) { worst = Math.max(worst, tryMove(t.b, o, 'b', R).flips); }); sc -= worst * 8; }
+        if (skill >= 3) { let worst = 0; moves(t.b, foeHand).forEach(function (o) { worst = Math.max(worst, tryMove(t.b, o, foe, R).flips); }); sc -= worst * 8; }
         sc += rnd() * (skill === 1 ? 4 : 0.5);
         if (!best || sc > best.sc) best = { sc: sc, hi: m.hi, i: m.i };
       });
       return best;
     };
+    /* ---------- a whole game: the same steps on the phone (Practice Games offline) and on the server (everything online) ---------- */
+    // S: { board, hand: { b, r }, start: { b, r }, turn, sd (Sudden Death replays), R (rules), said: { b, r }, result: null | 'b' | 'r' | 'd' }
+    const newGame = function (hb, hr, R, first) {
+      return { board: Array(9).fill(null), hand: { b: hb.slice(), r: hr.slice() }, start: { b: hb.slice(), r: hr.slice() }, turn: first || (rnd() < 0.5 ? 'b' : 'r'), sd: 0, R: R, said: { b: 0, r: 0 }, result: null };
+    };
+    // One card placed. Returns the step ({ who, hi, n, cell, flips, said, sudden? }) or { err }.
+    const move = function (S, who, hi, cell) {
+      if (S.result) return { err: 'over' };
+      if (S.turn !== who) return { err: 'not_your_turn' };
+      hi = Number(hi); cell = Number(cell);
+      if (!(cell >= 0 && cell < 9 && Math.floor(cell) === cell) || S.board[cell] || !(hi >= 0 && hi < S.hand[who].length && Math.floor(hi) === hi)) return { err: 'bad_move' };
+      const n = S.hand[who].splice(hi, 1)[0]; S.board[cell] = { n: n, own: who };
+      const res = resolve(S.board, cell, who, S.R); S.said[who] += res.said.length;
+      S.turn = who === 'b' ? 'r' : 'b';
+      const step = { who: who, hi: hi, n: n, cell: cell, flips: res.flips, said: res.said };
+      if (S.board.every(Boolean)) {
+        const sc = score(S.board, S.hand);
+        if (sc.b === sc.r && S.R.sudden && S.sd < 5) {   // Sudden Death: play again with the cards each side ended with
+          const h = { b: S.hand.b.slice(), r: S.hand.r.slice() }; S.board.forEach(function (x) { h[x.own].push(x.n); });
+          S.sd++; S.board = Array(9).fill(null); S.hand = h; S.turn = rnd() < 0.5 ? 'b' : 'r'; step.sudden = true;
+        } else { S.result = sc.b > sc.r ? 'b' : sc.b < sc.r ? 'r' : 'd'; S.perfect = S.result !== 'd' && S.board.every(function (x) { return x.own === S.result; }); }
+      }
+      return step;
+    };
+    // Every card a player could get: Tornies 1-179, and the Ravenport ones (180-257) with the add-on
+    const pool = function (rp) { const out = []; for (let n = 1; n <= (rp ? 257 : 179); n++) out.push(n); return out; };
+    /* ---------- the collection (kept by the server; the phone shows it) ---------- */
+    const byName = function (nm) { return DEX.find(function (c) { return c.name === nm; }).n; };
+    const ECO = {
+      STARTER: ['Pawsprout', 'Kindlekit', 'Splotter', 'Gutterat', 'Chiplet', 'Munchgrub', 'Fuzzwatt', 'Rubblet', 'Binkit', 'Lizzlet'].map(byName),
+      WELCOME: [['1', 40], ['2', 28], ['3', 18], ['4', 9], ['5', 2.5], ['UR', 2], ['M', 0.5]],
+      FREE: 10, BONUS_CAP: 30, SENDS: 3,
+      TIER_PRIZE: { '1': 5, '2': 5, '3': 8, '4': 10, '5': 15, UR: 20, M: 30 },
+      LOYAL: (function () {   // the 30-day loyalty calendar
+        const d = [];
+        for (let i = 1; i <= 30; i++) d.push({ tok: i <= 5 ? 2 : i <= 15 ? 3 : i <= 25 ? 4 : 5,
+          card: { 5: [['1', 50], ['2', 50]], 10: [['2', 50], ['3', 50]], 15: [['3', 75], ['4', 25]], 20: [['3', 50], ['4', 50]], 25: [['4', 80], ['5', 20]], 30: [['5', 90], ['UR', 9], ['M', 1]] }[i] || null,
+          label: { 5: 'Tier 1–2', 10: 'Tier 2–3', 15: 'Tier 3–4', 20: 'Tier 3–4', 25: 'Tier 4–5', 30: 'Loyalty Pack' }[i] || '' });
+        return d;
+      })()
+    };
     return { DEX: DEX, card: card, TIER_ORDER: TIER_ORDER, RANKS: RANKS, rankOf: rankOf, OPP: OPP, tiersOf: tiersOf, roll: roll,
-      opponent: opponent, oppHand: oppHand, resolve: resolve, score: score, aiMove: aiMove, rnd: rnd };
+      opponent: opponent, oppHand: oppHand, resolve: resolve, score: score, aiMove: aiMove, rnd: rnd, newGame: newGame, move: move, pool: pool, ECO: ECO };
   }
 
   /* ================= Tornie Triad (the phone app) =================
-     Stage 1: Practice Games against the computer, kept on this device. Every Tornie you can see in Tornies is a card:
-     1-179, and 180-257 with the Ravenport add-on. Pictures come from the Tornies Art pack, or the drawn Tornies.
-     No cards are won or lost yet, and nothing is sent anywhere. */
+     Offline (Online play off, or not verified): Practice Games against the computer on this device, with every Tornie
+     as a card. Online (verified): the Torn Arcade server keeps your collection and runs every game, so cards, tokens,
+     XP and the leaderboards can't be faked. Real Games (1 play token, the winner takes a card), Practice Games, games
+     against other players, the Card Log, the loyalty calendar and Send Card. Requests go only to the Torn Arcade
+     server, and only when you tap something (plus live updates while you're in a game with another player). */
   (function () {
-    const E = TriadEngine(TRIAD_DATA);
+    const E = TriadEngine(TRIAD_DATA), ECO = E.ECO;
     const TB = { '1': 'TIER 1', '2': 'TIER 2', '3': 'TIER 3', '4': 'TIER 4', '5': 'TIER 5', UR: 'ULTRA RARE', M: 'MYTHICAL' };
+    const TN = { '1': 'Tier 1', '2': 'Tier 2', '3': 'Tier 3', '4': 'Tier 4', '5': 'Tier 5', UR: 'Ultra Rare', M: 'Mythical' };
     const RULES = [['open', 'Open', 1], ['same', 'Same', 1], ['wall', 'Same Wall', 0], ['plus', 'Plus', 1], ['combo', 'Combo', 1], ['sudden', 'Sudden Death', 1], ['random', 'Random', 0]];
     const T_RANK = { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, UR: 6, M: 7 };
-    const P = Object.assign({ xp: 0, rules: {}, deck: [], sort: 'th' }, store.get('triad', {}));
+    const P = Object.assign({ xp: 0, rules: {}, deck: [], sort: 'th', pvpReal: true }, store.get('triad', {}));
     RULES.forEach(function (x) { if (P.rules[x[0]] === undefined) P.rules[x[0]] = !!x[2]; });
     const save = function () { store.set('triad', P); };
     const FONT_N = 'Oswald,"Bahnschrift SemiCondensed","Arial Narrow",Impact,sans-serif', FONT_T = 'Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
@@ -2901,11 +2961,13 @@
       '.ta-ttd [hidden]{display:none!important}',
       '.ta-ttd button{appearance:none;font:600 12px ' + FONT_T + ';color:#eef2f5;background:#16202a;border:1px solid #2c3a47;border-radius:8px;padding:7px 10px;margin:0;cursor:pointer;min-height:34px}',
       '.ta-ttd button:hover:not(:disabled){border-color:#5b7286}', '.ta-ttd button:disabled{opacity:.4;cursor:default}',
-      '.ta-ttd .ta-ttd-go{background:#1d5a3a;border-color:#2fa56a}',
+      '.ta-ttd .ta-ttd-go{background:#1d5a3a;border-color:#2fa56a}', '.ta-ttd .ta-ttd-real{background:#5a3a12;border-color:#d8a84a}',
       '.ta-ttd-top{display:flex;align-items:center;gap:8px;padding:8px 10px 4px}',
       '.ta-ttd-top h3{margin:0;font:700 18px ' + FONT_N + ';letter-spacing:.5px;flex:1;white-space:nowrap}',
-      '.ta-ttd-rank{font:600 11px ' + FONT_T + ';color:var(--dim);white-space:nowrap}',
+      '.ta-ttd-rank{font:600 11px ' + FONT_T + ';color:var(--dim);white-space:nowrap;background:none!important;border:0!important;padding:0 2px!important;min-height:0!important}',
       '.ta-ttd-score{font:700 22px ' + FONT_N + ';display:flex;gap:8px;align-items:center}', '.ta-ttd-score .b{color:var(--blue)}', '.ta-ttd-score .r{color:var(--red)}', '.ta-ttd-score i{font:400 11px ' + FONT_T + ';color:var(--dim);font-style:normal}',
+      '.ta-ttd-bar{display:flex;gap:5px;flex-wrap:wrap}', '.ta-ttd-bar button{padding:5px 8px;min-height:30px}', '.ta-ttd-bar .ta-ttd-glow{border-color:#f6d77a;box-shadow:0 0 10px #f6d77a80}',
+      '.ta-ttd-note{color:var(--dim);font-size:11px}',
       // cards
       '.ta-ttd-card{width:var(--c);height:calc(var(--c)*1.28);border-radius:6px;position:relative;box-shadow:0 3px 8px #0009;user-select:none;overflow:hidden;flex:none;transition:transform .15s,box-shadow .15s}',
       '.ta-ttd-face{position:absolute;inset:0;border-radius:6px;border:2px solid var(--own);background:var(--g)}',
@@ -2924,7 +2986,8 @@
       '@keyframes ta-ttd-holo{to{background-position:300% 0}}',
       '.ta-ttd-cnt{position:absolute;left:3px;bottom:calc(var(--c)*.2);z-index:3;font:700 10px ' + FONT_T + ';background:#000c;border-radius:3px;padding:0 4px}',
       '.ta-ttd-card.back .ta-ttd-face{background:repeating-linear-gradient(45deg,#3a1018,#3a1018 6px,#4a1620 6px,#4a1620 12px);border-color:#6a2430}', '.ta-ttd-card.back .ta-ttd-face>*{display:none}',
-      '.ta-ttd-card.mine{cursor:pointer}', '.ta-ttd-card.sel{transform:translateY(-10px)!important;box-shadow:0 0 0 2px #fff,0 0 16px var(--blue)}',
+      '.ta-ttd-card.miss{filter:grayscale(1) brightness(.45)}',
+      '.ta-ttd-card.mine,.ta-ttd-card.tap{cursor:pointer}', '.ta-ttd-card.sel{transform:translateY(-10px)!important;box-shadow:0 0 0 2px #fff,0 0 16px var(--blue)}',
       '.ta-ttd-land{animation:ta-ttd-land .28s ease-out}@keyframes ta-ttd-land{from{transform:translateY(-22px) scale(1.18);opacity:.3}to{transform:none;opacity:1}}',
       '.ta-ttd-flip{animation:ta-ttd-fl .5s ease-in-out}@keyframes ta-ttd-fl{0%{transform:perspective(500px) rotateY(0)}50%{transform:perspective(500px) rotateY(90deg) scale(1.08)}100%{transform:perspective(500px) rotateY(0)}}',
       // the table
@@ -2937,32 +3000,50 @@
       '.ta-ttd-cell{border:1px dashed #ffffff22;border-radius:7px;display:grid;place-items:center;position:relative}',
       '.ta-ttd-cell.can{cursor:pointer;border-color:#ffffff55}', '.ta-ttd-cell.can:hover{background:#ffffff10}',
       '.ta-ttd-rules{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}',
-      '.ta-ttd-chip{font:600 10px ' + FONT_T + ';padding:2px 7px;border-radius:20px;background:#0009;border:1px solid #2c3a47;color:var(--dim)}', '.ta-ttd-chip.on{color:#d8ffe8;border-color:#2fa56a}',
-      '.ta-ttd-toast{position:absolute;left:50%;top:42%;transform:translateX(-50%);font:700 30px ' + FONT_N + ';letter-spacing:1px;text-shadow:0 2px 12px #000;pointer-events:none;animation:ta-ttd-tt 1s forwards;z-index:9;white-space:nowrap}',
+      '.ta-ttd-chip{font:600 10px ' + FONT_T + ';padding:2px 7px;border-radius:20px;background:#0009;border:1px solid #2fa56a;color:#d8ffe8}', '.ta-ttd-chip.real{border-color:#d8a84a;color:#ffe9b8}',
+      '.ta-ttd-toast{position:absolute;left:50%;top:42%;transform:translateX(-50%);font:700 30px ' + FONT_N + ';letter-spacing:1px;text-shadow:0 2px 12px #000;pointer-events:none;animation:ta-ttd-tt 1s forwards;z-index:12;white-space:nowrap}',
       '@keyframes ta-ttd-tt{0%{opacity:0;transform:translate(-50%,10px)}20%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0}}',
       // the hand picker
-      '.ta-ttd-start{flex:1;display:flex;flex-direction:column;gap:8px;padding:4px 10px 10px;min-height:0}',
+      '.ta-ttd-start{flex:1;display:flex;flex-direction:column;gap:7px;padding:2px 10px 10px;min-height:0}',
       '.ta-ttd-start h4{margin:2px 0 0;font:700 14px ' + FONT_N + ';letter-spacing:.4px}',
       '.ta-ttd-opts{display:flex;flex-wrap:wrap;gap:5px}',
       '.ta-ttd-opt{display:flex;gap:5px;align-items:center;background:#121a22d0;border:1px solid #2c3a47;border-radius:8px;padding:4px 8px;cursor:pointer;font-size:12px}', '.ta-ttd-opt input{margin:0}',
-      '.ta-ttd-row{display:flex;gap:6px;align-items:center}',
-      '.ta-ttd select,.ta-ttd input[type=search]{font:13px ' + FONT_T + ';background:#0e151c;color:#eef2f5;border:1px solid #2c3a47;border-radius:8px;padding:6px 8px;margin:0;min-height:34px;min-width:0}', '.ta-ttd input[type=search]{flex:1}',
+      '.ta-ttd-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}',
+      '.ta-ttd select,.ta-ttd input[type=search],.ta-ttd input[type=number]{font:13px ' + FONT_T + ';background:#0e151c;color:#eef2f5;border:1px solid #2c3a47;border-radius:8px;padding:6px 8px;margin:0;min-height:34px;min-width:0}', '.ta-ttd input[type=search]{flex:1}', '.ta-ttd input[type=number]{width:110px}',
       '.ta-ttd-deck{display:flex;gap:4px;justify-content:center;min-height:calc(var(--c)*1.28)}',
       '.ta-ttd-slot{width:var(--c);height:calc(var(--c)*1.28);border:1px dashed #ffffff33;border-radius:6px}',
-      '.ta-ttd-pick{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--c),1fr));gap:6px;justify-items:center;align-content:start;padding:2px}',
+      '.ta-ttd-pick,.ta-ttd-logg{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--c),1fr));gap:6px;justify-items:center;align-content:start;padding:2px}',
       '.ta-ttd-pick .ta-ttd-card{cursor:pointer}', '.ta-ttd-pick .ta-ttd-card.chosen{box-shadow:0 0 0 2px #fff,0 0 12px var(--blue)}',
       // the end of a game
-      '.ta-ttd-end{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(320px,90%);text-align:center;padding:18px 14px;background:#0b1015f0;border:1px solid #233140;border-radius:12px;box-shadow:0 20px 60px #000c}',
-      '.ta-ttd-end h2{font:700 40px ' + FONT_N + ';margin:0}', '.ta-ttd-end p{color:var(--dim);margin:2px 0 12px}', '.ta-ttd-end .ta-ttd-row{justify-content:center}'
+      '.ta-ttd-end{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(330px,92%);text-align:center;padding:16px 12px;background:#0b1015f2;border:1px solid #233140;border-radius:12px;box-shadow:0 20px 60px #000c}',
+      '.ta-ttd-end h2{font:700 40px ' + FONT_N + ';margin:0}', '.ta-ttd-end p{color:var(--dim);margin:2px 0 8px}', '.ta-ttd-end .ta-ttd-row{justify-content:center}',
+      '.ta-ttd-spoils{display:flex;gap:4px;justify-content:center;margin:6px 0;--c:54px}', '.ta-ttd-spoils .ta-ttd-card.got{box-shadow:0 0 0 3px #fff,0 0 18px var(--blue)}', '.ta-ttd-spoils .ta-ttd-card.dim{opacity:.35}',
+      '.ta-ttd-endh{font:700 15px ' + FONT_N + ';letter-spacing:.3px;margin-top:4px}',
+      // sheets: Card Log, a card, the loyalty calendar, Online games
+      '.ta-ttd-sheet{position:absolute;inset:0;z-index:10;background:#090d12;display:flex;flex-direction:column;padding:10px;gap:8px;overflow:hidden}',
+      '.ta-ttd-sheet h3{margin:0;font:700 18px ' + FONT_N + ';flex:1}', '.ta-ttd-sheet .ta-ttd-shead{display:flex;align-items:center;gap:8px}',
+      '.ta-ttd-sbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}',
+      '.ta-ttd-tbar{display:grid;grid-template-columns:78px 1fr 46px 82px;gap:6px;align-items:center;font-size:11px}', '.ta-ttd-tbar .ta-ttd-tb{position:static;font-size:9px;text-align:center}',
+      '.ta-ttd-tbar i{display:block;height:6px;background:#1d2833;border-radius:3px;overflow:hidden}', '.ta-ttd-tbar i b{display:block;height:100%;background:#2fa56a}',
+      '.ta-ttd-tbar button{padding:3px 6px;min-height:26px;font-size:11px}',
+      '.ta-ttd-tabs{display:flex;gap:4px}', '.ta-ttd-tabs button{padding:4px 10px;min-height:28px}', '.ta-ttd-tabs .on{border-color:#2fa56a;background:#173826}',
+      '.ta-ttd-info{display:flex;gap:12px;align-items:flex-start}', '.ta-ttd-info .ta-ttd-card{--c:120px}', '.ta-ttd-info p{margin:0 0 6px;color:#cdd6de}',
+      '.ta-ttd-cal{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}', '.ta-ttd-cal div{background:#121a22;border:1px solid #2c3a47;border-radius:6px;padding:4px 2px;text-align:center;font-size:10px;line-height:1.25}',
+      '.ta-ttd-cal div b{display:block;font:700 13px ' + FONT_N + '}', '.ta-ttd-cal .done{opacity:.45}', '.ta-ttd-cal .now{border-color:#f6d77a;box-shadow:0 0 8px #f6d77a70}', '.ta-ttd-cal .cd{background:#1d2238}',
+      '.ta-ttd-list{display:flex;flex-direction:column;gap:5px}', '.ta-ttd-item{display:flex;align-items:center;gap:8px;background:#121a22;border:1px solid #2c3a47;border-radius:8px;padding:6px 8px}',
+      '.ta-ttd-item span{flex:1;min-width:0}', '.ta-ttd-item small{display:block;color:var(--dim)}', '.ta-ttd-item button{padding:4px 9px;min-height:28px}',
+      '.ta-ttd-prize{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}'
     ].join(''));
 
     const panel = makePanel('triad', 'Tornie Triad', 'The card game with your Tornies.', '', [],
       '<div class="ta-ttd"><div class="ta-ttd-bg"></div>' +
-        '<div class="ta-ttd-top"><h3>Tornie Triad</h3><span class="ta-ttd-rank" data-t="rank"></span><div class="ta-ttd-score" data-t="score" hidden><span class="b">5</span><i>vs</i><span class="r">5</span></div><button type="button" data-t="menu" hidden>Hand</button></div>' +
+        '<div class="ta-ttd-top"><h3>Tornie Triad</h3><button type="button" class="ta-ttd-rank" data-t="rank"></button><div class="ta-ttd-score" data-t="score" hidden><span class="b">5</span><i>vs</i><span class="r">5</span></div><button type="button" data-t="menu" hidden>Hand</button></div>' +
         '<div class="ta-ttd-start" data-t="start">' +
+          '<div class="ta-ttd-bar" data-t="bar"></div>' +
           '<h4>Rules</h4><div class="ta-ttd-opts" data-t="ruleopts">' + RULES.map(function (x) { return '<label class="ta-ttd-opt"><input type="checkbox" data-r="' + x[0] + '">' + x[1] + '</label>'; }).join('') + '</div>' +
           '<h4>Your hand</h4><div class="ta-ttd-deck" data-t="deck"></div>' +
-          '<div class="ta-ttd-row"><button type="button" class="ta-ttd-go" data-t="practice" disabled>Practice Game</button><button type="button" data-t="rnd">Random 5</button></div>' +
+          '<div class="ta-ttd-row"><button type="button" class="ta-ttd-real" data-t="real" hidden>Real Game · 🎟 1</button><button type="button" class="ta-ttd-go" data-t="practice" disabled>Practice Game</button><button type="button" data-t="rnd">Random 5</button></div>' +
+          '<div class="ta-ttd-note" data-t="note"></div>' +
           '<div class="ta-ttd-row"><input type="search" data-t="q" placeholder="Search"><select data-t="sort" aria-label="Sort"><option value="th">Tier high→low</option><option value="tl">Tier low→high</option><option value="n">Number</option><option value="a">Name</option></select></div>' +
           '<div class="ta-ttd-pick" data-t="pick"></div>' +
         '</div>' +
@@ -2972,7 +3053,8 @@
           '<div class="ta-ttd-rules" data-t="chips"></div>' +
           '<div class="ta-ttd-hand b" data-t="hb"><div class="ta-ttd-cards"></div><div class="ta-ttd-who">You</div></div>' +
         '</div>' +
-        '<div class="ta-ttd-end" data-t="end" hidden><h2></h2><p></p><div class="ta-ttd-row"><button type="button" class="ta-ttd-go" data-t="again">Play again</button><button type="button" data-t="change">Change hand</button></div></div>' +
+        '<div class="ta-ttd-end" data-t="end" hidden><h2></h2><p></p><div class="ta-ttd-endh"></div><div class="ta-ttd-spoils" data-t="spoils"></div><div class="ta-ttd-row"><button type="button" class="ta-ttd-go" data-t="again">Play again</button><button type="button" data-t="change">Change hand</button></div></div>' +
+        '<div class="ta-ttd-sheet" data-t="sheet" hidden><div class="ta-ttd-shead"><h3></h3><button type="button" data-t="close">Close</button></div><div class="ta-ttd-note" data-t="sp"></div><div class="ta-ttd-sbody" data-t="sb"></div></div>' +
       '</div>', '');
     const box = $(panel, '.ta-ttd'), q = function (k) { return $(box, '[data-t="' + k + '"]'); };
     $(box, '.ta-ttd-bg').style.backgroundImage = 'url(' + TRIAD_BG + ')';
@@ -2993,123 +3075,402 @@
       combo: function () { [523, 659, 784, 1046].forEach(function (f, k) { tone(f, k * 0.07, 0.12, 'square', 0.04); }); },
       win: function () { [523, 659, 784, 1046, 1318].forEach(function (f, k) { tone(f, k * 0.1, 0.22, 'triangle', 0.07); }); },
       lose: function () { [392, 330, 262, 196].forEach(function (f, k) { tone(f, k * 0.12, 0.25, 'sine', 0.07); }); },
-      go: function () { tone(587, 0, 0.1); tone(880, 0.09, 0.14); }
+      go: function () { tone(587, 0, 0.1); tone(880, 0.09, 0.14); },
+      get: function () { [784, 988, 1175, 1568].forEach(function (f, k) { tone(f, k * 0.08, 0.2, 'triangle', 0.06); }); }
     };
 
+    /* ---------- online or not ---------- */
+    let ME = null;   // the server's copy of your collection: { p, loyal, prize }, or null when offline
+    const onlineReady = function () { const o = onl(); return !!(o.on && o.token && o.account && o.account.verified); };
+    const online = function () { return !!ME && onlineReady(); };
+    const hasRP = function () { const pk = games.pocket; return !!(pk && pk.triadHas && pk.triadHas(180)); };
+    const req = function (m, p, b, w) { return onlReq(m, '/v1/triad' + p, b, w); };
+    const errText = function (r) { return (r && r.body && r.body.message) || 'Couldn\'t reach the Torn Arcade server. Try again in a minute.'; };
+
     /* ---------- cards ---------- */
-    // the cards this player has: Tornies 1-179, and 180-257 once the Ravenport add-on is installed
     const pool = function () { const pk = games.pocket, out = []; for (let n = 1; n <= 257; n++) if (n <= 179 || (pk && pk.triadHas && pk.triadHas(n))) out.push(n); return out; };
+    const owned = function () { if (online()) return ME.p.cards; const o = {}; pool().forEach(function (n) { o[n] = 1; }); return o; };
     const art = function (n) { const pk = games.pocket; return pk && pk.triadArt ? pk.triadArt(n) : null; };
     const rk = function (v) { return v === 10 ? 'A' : v; };
-    const cardHTML = function (n, own, cls, extra) {
+    // own: 'b' blue (yours), 'r' red (theirs), anything else grey. n 0 = a card face down.
+    const cardHTML = function (n, own, cls, extra, cnt) {
+      if (!n) return '<div class="ta-ttd-card back ' + (cls || '') + '"' + (extra || '') + '><div class="ta-ttd-face"></div></div>';
       const c = E.card(n), a = art(n);
       const g = own === 'b' ? 'linear-gradient(160deg,#5d8fd6,#1f3f73)' : own === 'r' ? 'linear-gradient(160deg,#d86a86,#6e2238)' : 'linear-gradient(160deg,#5a6470,#262c33)';
       return '<div class="ta-ttd-card ' + (cls || '') + '" style="--g:' + g + ';--own:' + (own === 'b' ? 'var(--blue)' : own === 'r' ? 'var(--red)' : '#222') + '" data-n="' + n + '"' + (extra || '') + '><div class="ta-ttd-face">' +
         '<div class="ta-ttd-rk"><b class="t">' + rk(c.r[0]) + '</b><b class="l">' + rk(c.r[3]) + '</b><b class="r">' + rk(c.r[1]) + '</b><b class="bt">' + rk(c.r[2]) + '</b></div>' +
         '<div class="ta-ttd-tb t' + c.tier + '">' + TB[c.tier] + '</div>' +
         (a ? '<div class="ta-ttd-art' + (a.px ? ' px' : '') + '" style="background-image:url(' + a.src + ')"></div>' : '<div class="ta-ttd-em">' + c.name[0] + '</div>') +
+        (cnt > 1 ? '<div class="ta-ttd-cnt">×' + cnt + '</div>' : '') +
         '<div class="ta-ttd-nm">' + c.name + '</div></div></div>';
     };
+    const toast = function (w, blue) { const t = document.createElement('div'); t.className = 'ta-ttd-toast'; t.textContent = w; t.style.color = blue ? '#9cc8ff' : '#ff9aa6'; box.appendChild(t); setTimeout(function () { t.remove(); }, 1000); };
 
-    /* ---------- the hand picker ---------- */
-    const hud = function () { const r = E.rankOf(P.xp), nx = E.RANKS[r + 1]; q('rank').textContent = E.RANKS[r][0] + (nx ? ' · ' + Math.round((P.xp - E.RANKS[r][1]) / (nx[1] - E.RANKS[r][1]) * 100) + '%' : ''); };
+    /* ---------- the start screen: hand picker ---------- */
+    const xp = function () { return online() ? ME.p.xp : P.xp; };
+    const hud = function () {
+      const x = xp(), r = E.rankOf(x), nx = E.RANKS[r + 1];
+      q('rank').textContent = E.RANKS[r][0] + (nx ? ' · ' + Math.round((x - E.RANKS[r][1]) / (nx[1] - E.RANKS[r][1]) * 100) + '%' : '');
+      const on = online(), p = on ? ME.p : null;
+      q('bar').innerHTML = on ? '<button type="button" data-b="cal">🎟 ' + p.tokens + '</button><button type="button" data-b="cal"' + (p.claimed ? '' : ' class="ta-ttd-glow"') + '>🎁 Day ' + p.day + '</button>' +
+        '<button type="button" data-b="log">📖 Card Log</button><button type="button" data-b="pvp">⚔️ Online</button><button type="button" data-b="lb" title="Leaderboards">🏆</button>' : '';
+      q('bar').hidden = !on; q('real').hidden = !on;
+      q('note').textContent = on ? '' : onlineReady() ? 'Connecting…' : 'Practice Games only. Turn on Online play in Settings to collect cards and play Real Games.';
+    };
+    const deckCount = function (n) { return P.deck.filter(function (x) { return x === n; }).length; };
     const drawPick = function () {
-      const have = pool(); P.deck = P.deck.filter(function (n) { return have.indexOf(n) >= 0; });
+      const have = owned();
+      if (online()) { const left = {}; P.deck = P.deck.filter(function (n) { left[n] = (left[n] === undefined ? have[n] || 0 : left[n]) - 1; return left[n] >= 0; }); }
+      else P.deck = P.deck.filter(function (n, i) { return have[n] && P.deck.indexOf(n) === i; });
       const s = P.sort, txt = q('q').value.trim().toLowerCase();
-      q('pick').innerHTML = have.map(E.card).filter(function (c) { return !txt || c.name.toLowerCase().indexOf(txt) >= 0; })
+      q('pick').innerHTML = Object.keys(have).map(function (n) { return E.card(+n); }).filter(function (c) { return !txt || c.name.toLowerCase().indexOf(txt) >= 0; })
         .sort(function (a, b) { return s === 'n' ? a.n - b.n : s === 'a' ? a.name.localeCompare(b.name) : ((T_RANK[a.tier] - T_RANK[b.tier]) * (s === 'th' ? -1 : 1) || b.L - a.L || a.n - b.n); })
-        .map(function (c) { return cardHTML(c.n, 'n', P.deck.indexOf(c.n) >= 0 ? 'chosen' : ''); }).join('');
-      q('deck').innerHTML = P.deck.map(function (n, i) { return cardHTML(n, 'b', 'mine', ' data-i="' + i + '"'); }).join('') + '<div class="ta-ttd-slot"></div>'.repeat(5 - P.deck.length);
-      q('practice').disabled = P.deck.length !== 5;
+        .map(function (c) { return cardHTML(c.n, 'n', deckCount(c.n) ? 'chosen' : '', '', online() ? have[c.n] - deckCount(c.n) : 0); }).join('');
+      q('deck').innerHTML = P.deck.map(function (n, i) { return cardHTML(n, 'b', 'mine', ' data-i="' + i + '"'); }).join('') + '<div class="ta-ttd-slot"></div>'.repeat(Math.max(0, 5 - P.deck.length));
+      const ok = P.deck.length === 5 || P.rules.random;
+      q('practice').disabled = !ok; q('real').disabled = !ok || !online() || ME.p.tokens < 1;
+      q('real').textContent = online() && ME.p.tokens < 1 ? 'No tokens left' : 'Real Game · 🎟 1';
+      hud();
     };
     [].forEach.call(q('ruleopts').querySelectorAll('input'), function (el) { el.checked = !!P.rules[el.dataset.r]; });
-    q('ruleopts').addEventListener('change', function (e) { P.rules[e.target.dataset.r] = e.target.checked; save(); });
+    q('ruleopts').addEventListener('change', function (e) { P.rules[e.target.dataset.r] = e.target.checked; save(); drawPick(); });
     q('pick').addEventListener('click', function (e) {
-      const el = e.target.closest('.ta-ttd-card'); if (!el) return; const n = +el.dataset.n, k = P.deck.indexOf(n);
-      if (k >= 0) P.deck.splice(k, 1); else if (P.deck.length < 5) P.deck.push(n);
+      const el = e.target.closest('.ta-ttd-card'); if (!el) return; const n = +el.dataset.n, have = owned()[n] || 0;
+      if (deckCount(n) < have && P.deck.length < 5) P.deck.push(n); else if (deckCount(n)) P.deck.splice(P.deck.lastIndexOf(n), 1);
       sfx.click(); save(); drawPick();
     });
     q('deck').addEventListener('click', function (e) { const el = e.target.closest('.ta-ttd-card'); if (!el) return; P.deck.splice(+el.dataset.i, 1); save(); drawPick(); });
     q('q').addEventListener('input', drawPick);
     q('sort').value = P.sort; q('sort').addEventListener('change', function () { P.sort = q('sort').value; save(); drawPick(); });
-    const random5 = function () { const bag = pool().slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = bag[i]; bag[i] = bag[j]; bag[j] = t; } P.deck = bag.slice(0, 5); save(); };
+    const random5 = function () {
+      const bag = []; const have = owned(); Object.keys(have).forEach(function (n) { for (let i = 0; i < have[n]; i++) bag.push(+n); });
+      for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
+      P.deck = bag.slice(0, 5); save();
+    };
     q('rnd').addEventListener('click', function () { random5(); sfx.click(); drawPick(); });
 
-    /* ---------- a game ---------- */
-    let S = null, timers = [];
-    const later = function (fn, ms) { timers.push(setTimeout(fn, ms)); };
+    /* ---------- a game on the table ---------- */
+    // G: { srv (server game) or local, you, board, hand: { b, r }, turn, result, R, names, ranks, real, kind, sp, ver, logN }
+    let G = null, L = null, busy = false, timers = [], polling = 0, view = 'start';
+    const later = function (fn, ms) { const t = setTimeout(function () { timers = timers.filter(function (x) { return x !== t; }); fn(); }, ms); timers.push(t); };
+    const wait = function (ms) { return new Promise(function (res) { later(res, ms); }); };
     const stopTimers = function () { timers.forEach(clearTimeout); timers = []; };
-    const toast = function (w, who) { const t = document.createElement('div'); t.className = 'ta-ttd-toast'; t.textContent = w; t.style.color = who === 'b' ? '#9cc8ff' : '#ff9aa6'; box.appendChild(t); setTimeout(function () { t.remove(); }, 1000); };
-    const show = function (view) {
-      q('start').hidden = view !== 'start'; q('game').hidden = view === 'start'; q('score').hidden = view === 'start'; q('menu').hidden = view === 'start'; q('end').hidden = true;
+    const show = function (v) {
+      view = v; q('start').hidden = v !== 'start'; q('game').hidden = v === 'start'; q('score').hidden = v === 'start'; q('menu').hidden = v === 'start'; q('end').hidden = true;
     };
-    const toStart = function () { stopTimers(); S = null; show('start'); hud(); drawPick(); };
-    const newGame = function () {
-      stopTimers();
+    const mine = function (own) { return own === G.you ? 'b' : 'r'; };   // you are always blue on your own screen
+    const foe = function () { return G.you === 'b' ? 'r' : 'b'; };
+    const draw = function (placed, flips) {
+      if (!G) return;
+      const sc = E.score(G.board.map(function (x) { return x || null; }), { b: G.hand.b, r: G.hand.r });
+      $(q('score'), '.b').textContent = sc[G.you]; $(q('score'), '.r').textContent = sc[foe()];
+      const myTurn = G.turn === G.you && !G.result && !busy;
+      $(q('hb'), '.ta-ttd-cards').innerHTML = G.hand[G.you].map(function (n, k) { return cardHTML(n, 'b', 'mine' + (G.sel === k ? ' sel' : ''), ' data-k="' + k + '"'); }).join('');
+      $(q('hr'), '.ta-ttd-cards').innerHTML = G.hand[foe()].map(function (n) { return cardHTML(n, 'r', G.R.open || G.result ? '' : 'back'); }).join('');
+      const fs = G.seats ? G.seats[G.you === 'b' ? 1 : 0] : null;
+      $(q('hr'), '.ta-ttd-who').textContent = G.names[foe()] + ' · ' + E.RANKS[G.ranks[foe()] || 0][0] + (fs && fs.strikes ? ' · ⏱ ' + fs.strikes + '/3' : '');
+      $(q('hb'), '.ta-ttd-who').textContent = 'You' + (G.kind === 'pvp' && G.turn === G.you && !G.result ? ' · ' + Math.ceil(Math.max(0, G.deadline - Date.now()) / 1000) + 's' : '');
+      q('hb').classList.toggle('turn', myTurn); q('hr').classList.toggle('turn', G.turn !== G.you && !G.result);
+      q('board').innerHTML = G.board.map(function (x, i) {
+        const can = !x && myTurn && G.sel !== null && G.sel !== undefined;
+        return '<div class="ta-ttd-cell' + (can ? ' can' : '') + '" data-i="' + i + '">' + (x ? cardHTML(x.n, mine(x.own), (flips && flips.indexOf(i) >= 0) ? 'ta-ttd-flip' : i === placed ? 'ta-ttd-land' : '') : '') + '</div>';
+      }).join('');
+      q('chips').innerHTML = (G.real ? '<span class="ta-ttd-chip real">Real Game</span>' : '') + RULES.filter(function (x) { return G.R[x[0]]; }).map(function (x) { return '<span class="ta-ttd-chip">' + x[1] + '</span>'; }).join('');
+    };
+    // Show one step (a card placed and what it flipped), then wait for the animation
+    const showStep = async function (st) {
+      G.hand[st.who].splice(st.hi, 1);
+      G.board[st.cell] = { n: st.n, own: st.who }; st.flips.forEach(function (i) { if (G.board[i]) G.board[i].own = st.who; });
+      busy = true; draw(st.cell, st.flips); snd.place();
+      if (st.flips.length) later(snd.flip, 220); if (st.said.length) later(snd.combo, 300);
+      st.said.forEach(function (w, k) { later(function () { toast(w + '!', st.who === G.you); }, 250 + k * 600); });
+      await wait(550 + st.said.length * 600);
+      if (st.sudden) {
+        toast('Sudden Death!', false); snd.combo(); await wait(900);
+        G.board = Array(9).fill(null); if (st.hands) G.hand = { b: st.hands.b.slice(), r: st.hands.r.slice() }; if (st.turn) G.turn = st.turn;
+      }
+      busy = false;
+    };
+
+    /* local Practice Games (offline): the same engine as the server, on this device */
+    const localGame = function () {
       if (P.rules.random) random5();
       if (P.deck.length !== 5) return toStart();
-      const opp = E.opponent(E.rankOf(P.xp)), rh = E.oppHand(opp, pool());
-      S = { opp: opp, board: Array(9).fill(null), hand: { b: P.deck.slice(), r: rh }, turn: Math.random() < 0.5 ? 'b' : 'r', sel: null, busy: false, sd: 0, R: Object.assign({}, P.rules) };
-      show('game');
-      q('chips').innerHTML = RULES.filter(function (x) { return S.R[x[0]]; }).map(function (x) { return '<span class="ta-ttd-chip on">' + x[1] + '</span>'; }).join('');
-      draw(); snd.go(); toast(S.turn === 'b' ? 'You go first' : S.opp.name + ' goes first', S.turn);
-      if (S.turn === 'r') later(ai, 1000);
+      const opp = E.opponent(E.rankOf(P.xp)), R = Object.assign({}, P.rules);
+      L = { S: E.newGame(P.deck, E.oppHand(opp, pool()), R), opp: opp };
+      G = { local: true, you: 'b', board: L.S.board.slice(), hand: { b: L.S.hand.b.slice(), r: L.S.hand.r.slice() }, turn: L.S.turn, R: R, names: { b: 'You', r: opp.name }, ranks: { b: E.rankOf(P.xp), r: opp.rank }, real: false, kind: 'cpu', sel: null };
+      begin();
+      if (G.turn === 'r') later(localAi, 1000);
     };
-    const draw = function (placed, flips) {
-      const sc = E.score(S.board, S.hand);
-      $(q('score'), '.b').textContent = sc.b; $(q('score'), '.r').textContent = sc.r;
-      $(q('hb'), '.ta-ttd-cards').innerHTML = S.hand.b.map(function (n, k) { return cardHTML(n, 'b', 'mine' + (S.sel === k ? ' sel' : ''), ' data-k="' + k + '"'); }).join('');
-      $(q('hr'), '.ta-ttd-who').textContent = S.opp.name + ' · ' + E.RANKS[S.opp.rank][0];
-      $(q('hr'), '.ta-ttd-cards').innerHTML = S.hand.r.map(function (n) { return cardHTML(n, 'r', S.R.open ? '' : 'back'); }).join('');
-      q('hb').classList.toggle('turn', S.turn === 'b' && !S.busy); q('hr').classList.toggle('turn', S.turn === 'r');
-      q('board').innerHTML = S.board.map(function (x, i) {
-        const can = !x && S.turn === 'b' && S.sel !== null && !S.busy;
-        return '<div class="ta-ttd-cell' + (can ? ' can' : '') + '" data-i="' + i + '">' + (x ? cardHTML(x.n, x.own, (flips && flips.indexOf(i) >= 0) ? 'ta-ttd-flip' : i === placed ? 'ta-ttd-land' : '') : '') + '</div>';
-      }).join('');
+    const localAi = async function () {
+      if (!G || !G.local || L.S.turn !== 'r' || L.S.result) return;
+      const m = E.aiMove(L.S.board, L.S.hand.r, L.S.hand.b, L.opp.skill, L.S.R, 'r'); if (!m) return;
+      await wait(450); await localStep(E.move(L.S, 'r', m.hi, m.i));
     };
-    const play = function (who, hi, cell) {
-      if (!S || S.board[cell] || S.busy) return;
-      const n = S.hand[who].splice(hi, 1)[0]; S.board[cell] = { n: n, own: who }; S.sel = null;
-      const res = E.resolve(S.board, cell, who, S.R);
-      S.turn = who === 'b' ? 'r' : 'b'; S.busy = true; draw(cell, res.flips); snd.place();
-      if (res.flips.length) later(snd.flip, 220); if (res.said.length) later(snd.combo, 300);
-      res.said.forEach(function (w, k) { later(function () { toast(w + '!', who); }, 250 + k * 600); });
-      later(function () { S.busy = false; if (S.board.every(Boolean)) return finish(); draw(); if (S.turn === 'r') ai(); }, 550 + res.said.length * 600);
+    const localStep = async function (st) {
+      await showStep(st);
+      G.board = L.S.board.map(function (x) { return x && { n: x.n, own: x.own }; }); G.hand = { b: L.S.hand.b.slice(), r: L.S.hand.r.slice() }; G.turn = L.S.turn;
+      if (L.S.result) { G.result = L.S.result; G.perfect = L.S.perfect; return localEnd(); }
+      draw(); if (G.turn === 'r') localAi();
     };
-    const ai = function () {
-      if (!S || S.turn !== 'r') return;
-      const m = E.aiMove(S.board, S.hand.r, S.hand.b, S.opp.skill, S.R);
-      if (m) later(function () { play('r', m.hi, m.i); }, 450);
+    const localEnd = function () {
+      const before = E.rankOf(P.xp); if (G.result === 'b') P.xp += 1; save();
+      G.res = { b: { xp: G.result === 'b' ? 1 : 0, rankUp: E.rankOf(P.xp) > before ? E.rankOf(P.xp) : -1 } };
+      ending();
     };
-    q('hb').addEventListener('click', function (e) { const el = e.target.closest('.ta-ttd-card'); if (!el || !S || S.turn !== 'b' || S.busy) return; const k = +el.dataset.k; S.sel = S.sel === k ? null : k; sfx.click(); draw(); });
-    q('board').addEventListener('click', function (e) { const el = e.target.closest('.ta-ttd-cell'); if (!el || !S || S.turn !== 'b' || S.sel === null) return; play('b', S.sel, +el.dataset.i); });
-    const finish = function () {
-      draw(); const sc = E.score(S.board, S.hand), win = sc.b > sc.r, lose = sc.b < sc.r;
-      if (!win && !lose && S.R.sudden && S.sd < 5) {   // Sudden Death: play again with the cards each side ended with
-        const hb = S.hand.b.slice(), hr = S.hand.r.slice(); S.board.forEach(function (x) { (x.own === 'b' ? hb : hr).push(x.n); });
-        S.sd++; S.board = Array(9).fill(null); S.hand = { b: hb, r: hr }; S.sel = null; S.turn = Math.random() < 0.5 ? 'b' : 'r';
-        toast('Sudden Death!', 'r'); snd.combo(); later(function () { draw(); if (S.turn === 'r') later(ai, 700); }, 900); return;
+
+    /* server games: your move goes to the server, which answers with every card placed since (the computer's too) */
+    const adopt = function (v) {
+      const seat = function (s) { return v.seats[s === 'b' ? 0 : 1]; };
+      G = { id: v.id, you: v.you || 'b', board: v.board ? v.board.slice() : Array(9).fill(null), hand: v.hand ? { b: v.hand.b.slice(), r: v.hand.r.slice() } : { b: [], r: [] }, turn: v.turn, R: v.R, result: v.result, perfect: v.perfect,
+        names: { b: seat('b').name, r: seat('r').name }, ranks: { b: seat('b').rank, r: seat('r').rank }, real: v.real, kind: v.kind, seats: v.seats, sp: v.sp, res: v.res, ver: v.ver, logN: v.log.length,
+        status: v.status, forfeit: v.forfeit, note: v.note, deadline: Date.now() + (v.left || 0), sel: G && G.id === v.id ? G.sel : null };
+    };
+    // Bring the screen up to date with the server's game, playing the new steps one by one
+    const catchUp = async function (v) {
+      if (!G || G.id !== v.id) { adopt(v); draw(); return; }
+      const steps = v.log.slice(G.logN);
+      for (const st of steps) { if (!G || G.id !== v.id) return; await showStep(Object.assign({}, st, { hi: Math.min(st.hi, G.hand[st.who].length - 1) })); }
+      const was = G.result; adopt(v); draw();
+      if (v.note && steps.length) toast(v.note.indexOf('ran out of time') >= 0 ? 'Out of time' : '', false);
+      if (G.result && view === 'game') ending(!was);
+    };
+    const srvStart = async function (real) {
+      if (P.rules.random === false && P.deck.length !== 5) return;
+      busy = true; const r = await req('POST', '/play', { real: real, hand: P.deck, rules: P.rules }); busy = false;
+      if (r.status !== 200) return sheetMsg('Tornie Triad', errText(r));
+      ME.p = r.body.p; G = null; adopt(r.body.game); begin();
+    };
+    const srvMove = async function (k, cell) {
+      if (busy || !G || G.turn !== G.you) return;
+      busy = true; G.sel = null; draw();
+      const r = await req('POST', '/games/' + G.id + '/move', { hi: k, cell: cell });
+      busy = false;
+      if (r.status !== 200) { toast('Not sent', false); return refresh(); }
+      await catchUp(r.body.game);
+    };
+    const refresh = async function () { if (!G || G.local) return; const r = await req('GET', '/games/' + G.id); if (r.status === 200) await catchUp(r.body.game); };
+    // live updates while you're at a table with another player (or waiting for their pick)
+    const poll = async function () {
+      const me = ++polling;
+      while (me === polling && G && !G.local && G.kind === 'pvp' && view === 'game' && isOpen && current === 'triad' && !(G.status === 'over' && (!G.sp || G.sp.n !== null || G.sp.safe))) {
+        const r = await req('GET', '/games/' + G.id + '?wait=1&v=' + G.ver, null, 30000);
+        if (me !== polling || !G) return;
+        if (r.status === 200) await catchUp(r.body.game); else if (!r.aborted) await new Promise(function (res) { setTimeout(res, 3000); });
       }
-      S.done = true; later(function () { (win ? snd.win : lose ? snd.lose : snd.go)(); }, 300);
-      const before = E.rankOf(P.xp); if (win) P.xp += 1; const after = E.rankOf(P.xp); save(); hud();
-      if (after > before) later(function () { toast('Rank up: ' + E.RANKS[after][0], 'b'); }, 900);
-      const end = q('end'); $(end, 'h2').textContent = win ? 'You win' : lose ? 'You lose' : 'Draw';
-      $(end, 'h2').style.color = win ? 'var(--blue)' : lose ? 'var(--red)' : '#eef2f5';
-      $(end, 'p').textContent = sc.b + ' – ' + sc.r + ' · Practice Game';
-      later(function () { end.hidden = false; }, 600);
     };
-    q('practice').addEventListener('click', function () { sfx.click(); newGame(); });
-    q('again').addEventListener('click', function () { sfx.click(); newGame(); });
+    let tickT = 0;
+    const clockTick = function () { if (G && G.kind === 'pvp' && !G.result && view === 'game') draw(); };
+    const begin = function () {
+      stopTimers(); show('game'); G.sel = null; draw(); snd.go();
+      toast(G.turn === G.you ? 'You go first' : G.names[foe()] + ' goes first', G.turn === G.you);
+      if (!G.local && G.kind === 'pvp') poll();
+    };
+
+    q('hb').addEventListener('click', function (e) { const el = e.target.closest('.ta-ttd-card'); if (!el || !G || G.turn !== G.you || busy || G.result) return; const k = +el.dataset.k; G.sel = G.sel === k ? null : k; sfx.click(); draw(); });
+    q('board').addEventListener('click', function (e) {
+      const el = e.target.closest('.ta-ttd-cell'); if (!el || !G || G.turn !== G.you || G.sel === null || busy || G.result || G.board[+el.dataset.i]) return;
+      const k = G.sel, cell = +el.dataset.i;
+      if (G.local) { G.sel = null; localStep(E.move(L.S, 'b', k, cell)); } else srvMove(k, cell);
+    });
+
+    /* ---------- the end of a game ---------- */
+    const ending = function (fresh) {
+      const end = q('end'), win = G.result === G.you, lose = G.result && G.result !== G.you && G.result !== 'd', res = (G.res && G.res[G.you]) || {};
+      if (fresh !== false) { later(function () { (win ? snd.win : lose ? snd.lose : snd.go)(); }, 300); if (res.rankUp >= 0) later(function () { toast('Rank up: ' + E.RANKS[res.rankUp][0], true); }, 900); }
+      const sc = E.score(G.board, G.hand);
+      $(end, 'h2').textContent = win ? 'You win' : lose ? 'You lose' : 'Draw';
+      $(end, 'h2').style.color = win ? 'var(--blue)' : lose ? 'var(--red)' : '#eef2f5';
+      $(end, 'p').textContent = sc[G.you] + ' – ' + sc[foe()] + ' · ' + (G.real ? 'Real Game' : 'Practice Game') + (res.xp ? ' · +' + res.xp + ' XP' : '') +
+        (G.forfeit ? ' · ' + (G.forfeit === G.you ? 'you' : G.names[foe()]) + ' ' + (G.note || 'left') : '');
+      const sp = G.sp, them = G.names[foe()];
+      let h = '', cards = '';
+      if (G.real && sp) {
+        if (sp.safe) h = sp.from === G.you ? 'You keep your cards (you only have 5)' : them + ' keeps their cards (only 5 left)';
+        else if (sp.n === null && sp.by === G.you) { h = 'Pick a card'; for (let i = 0; i < sp.slots; i++) cards += cardHTML(0, 'r', 'tap', ' data-slot="' + i + '"'); }
+        else if (sp.n === null) h = 'Waiting for ' + them + ' to pick…';
+        else { h = (sp.by === G.you ? 'You won ' : 'You lost ') + E.card(sp.n).name; cards = (sp.shown || [sp.n]).map(function (n, i) { return cardHTML(n, sp.by === G.you ? 'r' : 'b', i === sp.idx ? 'got ta-ttd-flip' : 'dim'); }).join(''); }
+      }
+      $(end, '.ta-ttd-endh').textContent = h; q('spoils').innerHTML = cards;
+      const pending = G.real && sp && sp.n === null && !sp.safe;
+      q('again').hidden = pending || G.kind === 'pvp'; q('change').textContent = G.kind === 'pvp' ? 'Done' : 'Change hand'; q('change').hidden = pending && sp.by === G.you;
+      later(function () { end.hidden = false; }, fresh === false ? 0 : 600);
+      if (online()) mePull();
+    };
+    q('spoils').addEventListener('click', async function (e) {
+      const el = e.target.closest('[data-slot]'); if (!el || !G || busy) return;
+      busy = true; el.classList.remove('back'); sfx.click();
+      const r = await req('POST', '/games/' + G.id + '/pick', { slot: +el.dataset.slot }); busy = false;
+      if (r.status !== 200) return toast('Try again', false);
+      adopt(r.body.game); snd.get(); ending(false);
+    });
+    q('again').addEventListener('click', function () { sfx.click(); if (G && G.local) localGame(); else if (G) srvStart(G.real); });
+    const toStart = function () { stopTimers(); polling++; G = null; busy = false; show('start'); drawPick(); };
     q('change').addEventListener('click', function () { sfx.click(); toStart(); });
-    q('menu').addEventListener('click', function () { sfx.click(); toStart(); });
+    q('menu').addEventListener('click', function () {
+      sfx.click();
+      if (G && !G.local && !G.result && G.real) return sheetMsg('Leave this game?', 'Leaving a Real Game counts as a loss.', '<div class="ta-ttd-row"><button type="button" data-s="resign">Leave and lose</button><button type="button" data-s="stay">Keep playing</button></div>');
+      if (G && !G.local && !G.result) req('POST', '/games/' + G.id + '/resign');
+      toStart();
+    });
+    q('practice').addEventListener('click', function () { sfx.click(); if (online()) srvStart(false); else localGame(); });
+    q('real').addEventListener('click', function () { sfx.click(); if (online()) srvStart(true); });
+
+    /* ---------- sheets ---------- */
+    let sheetKind = '', logView = 'all', infoN = 0;
+    const sheet = function (kind, title, sub, html) { sheetKind = kind; const s = q('sheet'); $(s, 'h3').textContent = title; q('sp').textContent = sub || ''; q('sb').innerHTML = html || ''; s.hidden = false; };
+    const sheetMsg = function (title, text, html) { sheet('msg', title, '', '<p>' + esc(text) + '</p>' + (html || '')); };
+    q('close').addEventListener('click', function () { sfx.click(); q('sheet').hidden = true; sheetKind = ''; });
+    const prize = function (ns) { return '<div class="ta-ttd-prize">' + ns.map(function (n) { return cardHTML(n, 'b', 'ta-ttd-flip'); }).join('') + '</div>'; };
+    const calHTML = function () {
+      const p = ME.p;
+      return '<div class="ta-ttd-cal">' + ECO.LOYAL.map(function (d, i) {
+        const day = i + 1, cls = day < p.day || (day === p.day && p.claimed) ? 'done' : day === p.day ? 'now' : '';
+        return '<div class="' + cls + (d.card ? ' cd' : '') + '"><b>' + day + '</b>' + (d.card ? '🎴 ' + d.label + '<br>' : '') + '+' + d.tok + ' 🎟</div>';
+      }).join('') + '</div>';
+    };
+    const showCal = function (got) {
+      const p = ME.p;
+      sheet('cal', 'Play tokens · ' + p.tokens, 'A Real Game costs 1. ' + ECO.FREE + ' free every Torn day, plus loyalty tokens (hold up to ' + ECO.BONUS_CAP + ').',
+        (got || '') + (p.claimed ? '' : '<div class="ta-ttd-row"><button type="button" class="ta-ttd-go" data-s="claim">Claim day ' + p.day + '</button></div>') + calHTML());
+    };
+    const spares = function (t) { return E.tiersOf(E.pool(true))[t].reduce(function (a, n) { return a + Math.max(0, (ME.p.cards[n] || 0) - 1); }, 0); };
+    const showLog = function () {
+      const have = ME.p.cards, T = E.tiersOf(E.pool(true));
+      const bars = E.TIER_ORDER.map(function (t) {
+        const got = T[t].filter(function (n) { return have[n]; }).length, tot = T[t].length, sp = spares(t), up = ['1', '2', '3', '4'].indexOf(t) >= 0;
+        return '<div class="ta-ttd-tbar"><span class="ta-ttd-tb t' + t + '">' + TB[t] + '</span><i><b style="width:' + (got / tot * 100) + '%"></b></i><span>' + got + '/' + tot + (ME.p.tierDone[t] ? ' ✓' : '') + '</span>' +
+          (up ? '<button type="button" data-s="up" data-tier="' + t + '"' + (sp >= 5 ? '' : ' disabled') + '>Trade up' + (sp ? ' (' + sp + ')' : '') + '</button>' : '<span></span>') + '</div>';
+      }).join('');
+      const list = E.DEX.filter(function (c) { return logView === 'all' || (logView === 'own' ? have[c.n] : !have[c.n]); });
+      sheet('log', 'Card Log', Object.keys(have).length + ' of 257 collected · ' + ME.p.total + ' cards',
+        bars + '<div class="ta-ttd-tabs">' + [['all', 'All'], ['own', 'Owned'], ['miss', 'Missing']].map(function (v) { return '<button type="button" data-s="lv" data-v="' + v[0] + '" class="' + (logView === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="ta-ttd-logg">' + list.map(function (c) { return have[c.n] ? cardHTML(c.n, 'n', 'tap', ' data-s="card"', have[c.n]) : cardHTML(c.n, 'n', 'miss'); }).join('') + '</div>');
+    };
+    const showInfo = function (n) {
+      infoN = n; const c = E.card(n), k = ME.p.cards[n] || 0, pk = games.pocket, dex = pk && pk.triadDex ? pk.triadDex(n) : '';
+      sheet('info', c.name, '#' + n + ' · ' + TN[c.tier] + ' · ×' + k,
+        '<div class="ta-ttd-info">' + cardHTML(n, 'n', '') + '<div>' + (dex ? '<p>' + esc(dex) + '</p>' : '') + '</div></div>' +
+        (k ? '<h4>Send Card</h4><div class="ta-ttd-note">' + ME.p.sendsLeft + ' of ' + ECO.SENDS + ' sends left today. You always keep at least 5 cards.</div>' +
+          '<div class="ta-ttd-row"><input type="number" data-s="to" placeholder="Torn ID" min="1"><button type="button" data-s="send"' + (ME.p.sendsLeft && ME.p.total > 5 ? '' : ' disabled') + '>Send</button></div><div class="ta-ttd-note" data-s="sendmsg"></div>' : '') +
+        '<div class="ta-ttd-row"><button type="button" data-s="back">Back</button></div>');
+    };
+    let lobbyData = null;
+    const showPvp = async function (msg) {
+      const real = P.pvpReal;
+      const head = '<div class="ta-ttd-tabs"><button type="button" data-s="pr" data-v="1" class="' + (real ? 'on' : '') + '">Real Game · 🎟 1</button><button type="button" data-s="pr" data-v="0" class="' + (real ? '' : 'on') + '">Practice Game</button></div>' +
+        '<div class="ta-ttd-note">Uses your hand and rules from the start screen. 1 Real Game a day with the same player.</div>' +
+        '<div class="ta-ttd-row"><input type="number" data-s="inv" placeholder="Torn ID" min="1"><button type="button" class="ta-ttd-go" data-s="invite">Invite</button><button type="button" data-s="quick">Quick match</button></div>' +
+        (msg ? '<div class="ta-ttd-note" style="color:#ffd27a">' + esc(msg) + '</div>' : '');
+      sheet('pvp', 'Online', '', head + '<div class="ta-ttd-note">Loading…</div>');
+      const r = await req('GET', '/lobby');
+      if (sheetKind !== 'pvp') return;
+      lobbyData = r.status === 200 ? r.body : { mine: [], open: [] };
+      const row = function (g, open) {
+        const host = g.seats[0], other = g.seats[1], you = g.you, them = you === 'r' ? host : you === 'b' ? other : host;
+        let st = '', btn = '';
+        if (g.status === 'lobby') {
+          if (open) { st = 'waiting for a player'; btn = '<button type="button" data-s="join" data-id="' + g.id + '">Join</button>'; }
+          else if (g.invited) { st = 'invited you'; btn = '<button type="button" data-s="join" data-id="' + g.id + '">Play</button><button type="button" data-s="decline" data-id="' + g.id + '">No</button>'; }
+          else { st = g.public ? 'waiting for a player' : 'invite sent'; btn = '<button type="button" data-s="cancel" data-id="' + g.id + '">Cancel</button>'; }
+        } else if (g.status === 'active') { st = g.turn === you ? 'your turn' : 'their turn'; btn = '<button type="button" data-s="open" data-id="' + g.id + '">Open</button>'; }
+        else { st = g.result === 'd' ? 'draw' : g.result === you ? 'you won' : 'you lost'; btn = '<button type="button" data-s="open" data-id="' + g.id + '">Open</button>'; }
+        return '<div class="ta-ttd-item"><span><b>' + esc(them.st === 'open' ? 'Open seat' : them.name) + '</b><small>' + (g.real ? 'Real Game' : 'Practice Game') + ' · ' + st + '</small></span>' + btn + '</div>';
+      };
+      q('sb').innerHTML = head + '<h4>Your games</h4><div class="ta-ttd-list">' + (lobbyData.mine.length ? lobbyData.mine.map(function (g) { return row(g, false); }).join('') : '<div class="ta-ttd-note">None yet.</div>') + '</div>' +
+        '<h4>Open games</h4><div class="ta-ttd-list">' + (lobbyData.open.length ? lobbyData.open.map(function (g) { return row(g, true); }).join('') : '<div class="ta-ttd-note">None right now.</div>') + '</div>';
+    };
+    const openGame = async function (id) {
+      const r = await req('GET', '/games/' + id);
+      if (r.status !== 200) return sheetMsg('Tornie Triad', errText(r));
+      q('sheet').hidden = true; G = null; adopt(r.body.game); stopTimers(); show('game'); draw();
+      if (G.result) ending(false);
+      if (G.kind === 'pvp') poll();
+    };
+    const hand5 = function () { return P.deck.length === 5 || P.rules.random; };
+    q('sb').addEventListener('click', async function (e) {
+      const t = e.target.closest('[data-s]'); if (!t || t.tagName === 'INPUT') return;
+      const s = t.dataset.s; sfx.click();
+      if (s === 'claim') {
+        t.disabled = true; const r = await req('POST', '/claim');
+        if (r.status !== 200) return sheetMsg('Loyalty', errText(r));
+        ME.p = r.body.p; snd.get(); drawPick();
+        showCal('<div class="ta-ttd-endh">Day ' + r.body.day + ': +' + r.body.tok + ' 🎟' + (r.body.got ? ' and a card' : '') + tierText(r.body.tiers) + '</div>' + (r.body.got ? prize([r.body.got]) : ''));
+      } else if (s === 'lv') { logView = t.dataset.v; showLog(); }
+      else if (s === 'card') showInfo(+t.dataset.n);
+      else if (s === 'back') showLog();
+      else if (s === 'up') {
+        t.disabled = true; const r = await req('POST', '/tradeup', { tier: t.dataset.tier });
+        if (r.status !== 200) return sheetMsg('Trade up', errText(r));
+        ME.p = r.body.p; snd.get(); drawPick(); showLog();
+        q('sb').insertAdjacentHTML('afterbegin', '<div class="ta-ttd-endh">Trade up: ' + E.card(r.body.got).name + tierText(r.body.tiers) + '</div>' + prize([r.body.got]));
+      } else if (s === 'send') {
+        const to = +$(q('sb'), '[data-s="to"]').value, out = $(q('sb'), '[data-s="sendmsg"]');
+        if (!(to > 0)) { out.textContent = 'Enter their Torn ID.'; return; }
+        t.disabled = true; const r = await req('POST', '/send', { to: to, n: infoN });
+        if (r.status !== 200) { t.disabled = false; out.textContent = errText(r); return; }
+        ME.p = r.body.p; drawPick(); snd.get(); const n = infoN; showInfo(n); $(q('sb'), '[data-s="sendmsg"]').textContent = 'Sent ' + E.card(n).name + ' to ' + r.body.to + '.';
+      } else if (s === 'pr') { P.pvpReal = t.dataset.v === '1'; save(); showPvp(); }
+      else if (s === 'invite' || s === 'quick') {
+        if (!hand5()) return showPvp('Pick 5 cards for your hand first.');
+        const to = +(($(q('sb'), '[data-s="inv"]') || {}).value || 0);
+        if (s === 'invite' && !(to > 0)) return showPvp('Enter their Torn ID.');
+        t.disabled = true; const r = await req('POST', '/pvp', s === 'quick' ? { quick: true, real: P.pvpReal, hand: P.deck, rules: P.rules } : { to: to, real: P.pvpReal, hand: P.deck, rules: P.rules });
+        if (r.status !== 200) return showPvp(errText(r));
+        if (r.body.game.status === 'active') return openGame(r.body.game.id);
+        showPvp(s === 'quick' ? 'Waiting for an opponent. Your game is in the open list.' : 'Invite sent. They get a notification on their phone.');
+      } else if (s === 'join') {
+        if (!hand5()) return showPvp('Pick 5 cards for your hand first.');
+        t.disabled = true; const r = await req('POST', '/games/' + t.dataset.id + '/join', { hand: P.deck });
+        if (r.status !== 200) return showPvp(errText(r));
+        openGame(+t.dataset.id);
+      } else if (s === 'decline' || s === 'cancel') { await req('POST', '/games/' + t.dataset.id + '/' + s); showPvp(); }
+      else if (s === 'open') openGame(+t.dataset.id);
+      else if (s === 'resign') { q('sheet').hidden = true; if (G) { const r = await req('POST', '/games/' + G.id + '/resign'); if (r.status === 200 && r.body.game) { await catchUp(r.body.game); return; } } toStart(); }
+      else if (s === 'stay') q('sheet').hidden = true;
+    });
+    const tierText = function (ts) { return (ts || []).map(function (t) { return ' · ' + TN[t] + ' complete +' + ECO.TIER_PRIZE[t] + ' 🎟'; }).join(''); };
+    q('bar').addEventListener('click', function (e) {
+      const t = e.target.closest('[data-b]'); if (!t) return; sfx.click();
+      const b = t.dataset.b;
+      if (b === 'cal') showCal(); else if (b === 'log') { logView = 'all'; showLog(); } else if (b === 'pvp') showPvp();
+      else if (b === 'lb') { lbTab = 'global'; lbGame = 'triad'; lbBoard = 'triad:wins'; openApp('scores'); }
+    });
+    q('rank').addEventListener('click', function () {
+      sfx.click(); const x = xp(), r = E.rankOf(x);
+      sheet('msg', 'Rank: ' + E.RANKS[r][0], x + ' XP. Opponents are mostly at your rank; higher ranks bring stronger cards and smarter play.',
+        '<div class="ta-ttd-cal">' + E.RANKS.map(function (k, i) { return '<div class="' + (i < r ? 'done' : i === r ? 'now' : '') + '"><b>' + k[0] + '</b>' + k[1] + ' XP</div>'; }).join('') + '</div>');
+    });
+
+    /* ---------- your collection from the server ---------- */
+    let pulling = false;
+    const mePull = async function (first) {
+      if (!onlineReady() || pulling) { if (!onlineReady()) { ME = null; hud(); } return; }
+      pulling = true; const r = await req('GET', '/me?rp=' + (hasRP() ? 1 : 0)); pulling = false;
+      if (r.status !== 200) { ME = null; if (first) { q('note').textContent = errText(r); } return; }
+      ME = { p: r.body.p };
+      if (view === 'start') drawPick(); else hud();
+      if (first) {
+        if (r.body.welcome) { snd.get(); sheet('msg', 'Welcome to Tornie Triad', 'Your 10 starter cards, plus one bonus card', prize(r.body.welcome) + '<div class="ta-ttd-row"><button type="button" class="ta-ttd-go" data-s="claim">Claim day 1</button></div>'); }
+        else if ((r.body.gifts || []).length) { snd.get(); sheet('msg', 'Cards sent to you', r.body.gifts.map(function (x) { return x.from + ' sent ' + E.card(x.n).name; }).join(' · '), prize(r.body.gifts.map(function (x) { return x.n; }))); }
+        if (r.body.game && !G) openGame(r.body.game.id);
+      }
+    };
 
     games.triad = {
-      enter: function () { if (!S) toStart(); else draw(); },
-      leave: function () { stopTimers(); if (S) S.busy = false; },   // a game left mid-turn carries on when the app is reopened
-      onKey: function () { return false; }
+      enter: function () {
+        if (!G) toStart(); else { draw(); if (G.result) ending(false); }
+        clearInterval(tickT); tickT = setInterval(clockTick, 1000);
+        if (G && G.local && L.S.turn === 'r' && !L.S.result) later(localAi, 600);
+        if (G && !G.local) { refresh(); if (G.kind === 'pvp') poll(); }
+        mePull(true);
+      },
+      leave: function () { stopTimers(); polling++; busy = false; clearInterval(tickT); },
+      onKey: function () { return false; },
+      openGame: function (id) { if (onlineReady()) mePull().then(function () { openGame(id); }); },
+      openLobby: function () { if (onlineReady()) mePull().then(function () { if (ME) showPvp(); }); },
+      viewing: function () { return G && !G.local && view === 'game' ? G.id : 0; }
     };
-    const enter0 = games.triad.enter;
-    games.triad.enter = function () { enter0(); if (!S) return; if (S.done) q('end').hidden = false; else if (S.board.every(Boolean)) finish(); else if (S.turn === 'r') later(ai, 600); };
   })();
 
   /* ================= Tornies (creature-collecting RPG) ================= */
@@ -17625,6 +17986,7 @@
       return { src: TRIAD_ART[n], px: true };
     },
     triadHas: function (n) { return n <= DEX_SIZE || (!!ADDON.ravenport && !!SP[n]); },
+    triadDex: function (n) { return SP[n] && typeof SP[n].dex === 'string' ? SP[n].dex : ''; },
     gift: giftRedeem, isGift: isGiftCode, myId: tornId,
     // For the developer's Dev app: Tornies and the items a gift code may contain (not key or story items).
     devData: function () { const sp = []; for (let n = 1; n <= DEX_MAX; n++) if (SP[n]) sp.push([n, SP[n].name + (n > DEX_SIZE ? ' (Ravenport)' : '')]); return { tp: giftTpList(), sp: sp, items: Object.keys(ITEMS).filter(function (k) { return ['key', 'field', 'shoes'].indexOf(ITEMS[k].kind) < 0; }).map(function (k) { return [k, ITEMS[k].name]; }) }; },   // developer gift codes (2zd-gifts.js)
