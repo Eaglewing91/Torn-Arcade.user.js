@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.64.0
+// @version      2.64.1
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -688,7 +688,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.64.0';
+  const VERSION = '2.64.1';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -1013,6 +1013,20 @@
     '.ta-deck .ta-panel[data-game="settings"] .ta-list>*{background:var(--panel);border:1px solid var(--line);border-radius:12px}',
     '.ta-deck .ta-panel[data-game="settings"] .ta-list>:is(:has(.ta-themes,.ta-walls,.ta-cheat,.ta-tos,.ta-keycmp,.ta-keyopt),.ta-about){grid-column:1 / -1}',
     '.ta-deck .ta-panel[data-game="settings"] :focus,.ta-dkq :focus{outline:2px solid #9ccc3c;outline-offset:2px}',
+    /* Settings on the Torn Deck: categories down the left (like a console), bigger rows on the right */
+    '.ta-deck .ta-panel[data-game="settings"] .ta-sys{display:grid;grid-template-columns:minmax(170px,20%) minmax(0,1fr);gap:18px;align-items:start;padding:6px 4px}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-dkset-tabs{grid-column:1;grid-row:1 / span 20;flex-direction:column;align-items:stretch;gap:6px;padding:4px 0}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-dkset-tabs button{text-align:left;padding:14px 18px;border-radius:12px;font-size:15px;border-color:transparent;background:transparent;color:#aab3bf}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-dkset-tabs button:hover{background:#151c25;color:#fff}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-dkset-tabs button.ta-on{background:#9ccc3c;color:#10140a}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-dkset-tabs small{margin:10px 18px 0}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-group{grid-column:2;grid-row:1;margin:0}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-list{gap:12px}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-row{min-height:92px;padding:16px 18px;gap:16px}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-rtext b{font-size:16.5px}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-rtext small{font-size:13px;line-height:1.45}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-ricon{width:44px;height:44px;font-size:22px;border-radius:12px}',
+    '.ta-deck .ta-panel[data-game="settings"] .ta-switch{transform:scale(1.15)}',
     /* Quick Menu (the Deck's Menu button) */
     '.ta-dkq{position:absolute;inset:0;z-index:75;display:flex;justify-content:flex-end;background:rgba(0,0,0,.45)}', '.ta-dkq[hidden]{display:none}',
     '.ta-dkq-box{width:min(400px,92%);height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px;background:#0b0e12f5;border-left:1px solid #262c34;color:#e8eaed;font:14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;animation:ta-dkq .16s ease-out}',
@@ -1358,7 +1372,7 @@
     if (names.indexOf(dkSetTab) < 0) dkSetTab = names[0];
     groups.forEach(function (g, i) { g.classList.toggle('ta-dkhide', names[i] !== dkSetTab); });
     const bar = document.createElement('div'); bar.className = 'ta-dkset-tabs';
-    bar.innerHTML = names.map(function (n) { return '<button type="button" data-dktab="' + esc(n) + '"' + (n === dkSetTab ? ' class="ta-on"' : '') + '>' + esc(n) + '</button>'; }).join('') + '<small>L / R switch tabs</small>';
+    bar.innerHTML = names.map(function (n) { return '<button type="button" data-dktab="' + esc(n) + '"' + (n === dkSetTab ? ' class="ta-on"' : '') + '>' + esc(n) + '</button>'; }).join('') + '<small>L / R to switch</small>';
     settingsBox.insertBefore(bar, settingsBox.firstChild);
   }
   function dkSetGo(d) {
@@ -2014,6 +2028,8 @@
         (theme === 'classic' ? '<div class="ta-row"><span class="ta-ricon" style="background:#7a52d8">🖼️</span><div class="ta-rtext"><b>Wallpaper</b><div class="ta-walls" style="margin-top:6px">' +
           Object.keys(WALLS).map(function (id) { return '<button type="button" class="ta-wall' + (id === wall ? ' ta-on' : '') + '" data-wall="' + id + '" title="' + WALLS[id].name + '" style="background-image:url(&quot;' + wallpaper(id) + '&quot;)"></button>'; }).join('') +
         '</div></div></div>' : '') +
+        '<div class="ta-row"><span class="ta-ricon" style="background:#1c9a8a">🔑</span><div class="ta-rtext"><b>Redeem code</b><small class="ta-cheatmsg">Got a code from Eaglewing, or know a secret word? Enter it here.</small>' +
+          '<div class="ta-cheat"><input type="text" class="ta-cheatin" autocomplete="off" spellcheck="false" maxlength="600" placeholder="Enter code"><button type="button" class="ta-btn" data-set="cheat">Redeem</button></div></div></div>' +
       '</div></div>' +
       '<div class="ta-group"><h3>Notifications</h3><div class="ta-list">' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#d0453a">🔔</span><div class="ta-rtext"><b>Torn event notifications</b><small>Shows your new Torn events on the phone while it is open</small></div><button type="button" class="ta-switch' + (store.get('evNotify', true) ? ' ta-on' : '') + '" data-set="evNotify"></button></div>' +
@@ -2056,8 +2072,6 @@
         '<div class="ta-row"><span class="ta-ricon" style="background:#6a5acd">💾</span><div class="ta-rtext"><b>Save maps on this device</b><small>Keeps each map you have visited as images in this browser\'s storage, so it opens instantly next time with no loading. Stays on this device only; nothing is uploaded or shared.</small></div><button type="button" class="ta-switch' + (store.get('saveMaps', true) ? ' ta-on' : '') + '" data-set="saveMaps"></button></div>' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#8a4ad0">🧭</span><div class="ta-rtext"><b>Preload Tornies</b><small class="ta-mapmsg">' + mapMsg() + '</small></div><button type="button" class="ta-btn ta-mapbtn" data-set="mapPrep">' + (mapInfo() && mapInfo().running ? 'Stop' : 'Preload') + '</button></div>' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#7a7f8a">🧹</span><div class="ta-rtext"><b>Clear saved maps</b><small>Deletes the map images saved on this device (your game save is not touched). Maps are drawn again as you visit them.</small></div><button type="button" class="ta-danger" data-set="mapClear">Clear</button></div>' +
-        '<div class="ta-row"><span class="ta-ricon" style="background:#1c9a8a">🔑</span><div class="ta-rtext"><b>Redeem code</b><small class="ta-cheatmsg">Got a code from Eaglewing, or know a secret word? Enter it here.</small>' +
-          '<div class="ta-cheat"><input type="text" class="ta-cheatin" autocomplete="off" spellcheck="false" maxlength="600" placeholder="Enter code"><button type="button" class="ta-btn" data-set="cheat">Redeem</button></div></div></div>' +
       '</div></div>' +
       '<div class="ta-group"><h3>Data</h3><div class="ta-list">' +
         '<div class="ta-row"><span class="ta-ricon" style="background:#d08a10">🏆</span><div class="ta-rtext"><b>Reset best scores</b><small>Clears the scores for every mini-game</small></div><button type="button" class="ta-danger" data-set="resetBest">Reset</button></div>' +

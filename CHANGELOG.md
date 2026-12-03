@@ -8,6 +8,11 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.64.1 — 2026-12-03
+### Changed
+- **Redeem code** moved from the Tornies section to General in Settings.
+- Torn Deck Settings fill the screen: categories down the left like a console, with bigger rows and icons on the right.
+
 ## 2.64.0 — 2026-12-03
 ### Added
 - **Quick Menu** on the Torn Deck's Menu button: Resume, Home, All settings and Lock, plus Sound, Volume, Full screen and Torn Deck switches. The open game pauses while it shows; B closes it.
