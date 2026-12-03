@@ -687,6 +687,7 @@
   ];
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
+  const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
   const VERSION = '2.63.0';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
@@ -994,9 +995,26 @@
     '.ta-root.ta-deck.ta-dkfull .ta-screen>.ta-dk-exit{display:flex;position:absolute;z-index:80;right:8px;bottom:8px;opacity:.45}',
     '.ta-root.ta-deck.ta-dkfull .ta-screen>.ta-dk-exit:hover{opacity:1}',
     '.ta-deck .ta-artrow{margin-top:0;padding-top:4px}',
-    '.ta-land .ta-panel[data-game="rotfall"].ta-on{grid-template-columns:minmax(0,1fr)}',
-    '.ta-land .ta-panel[data-game="rotfall"] .ta-bar,.ta-land .ta-panel[data-game="rotfall"] .ta-stats,.ta-land .ta-panel[data-game="rotfall"] .ta-help{display:none}',
-    '.ta-land .ta-panel[data-game="rotfall"] .ta-stage{grid-column:1}',
+    ['rotfall', 'triad', 'chess'].map(function (g) { const P = '.ta-land .ta-panel[data-game="' + g + '"]'; return P + '.ta-on{grid-template-columns:minmax(0,1fr)}' + P + ' .ta-bar,' + P + ' .ta-stats,' + P + ' .ta-help{display:none}' + P + ' .ta-stage{grid-column:1}'; }).join('\n'),
+    /* Tornie Triad on the wide screen: the classic table, your opponent's hand on the left and yours on the right */
+    '.ta-deck .ta-ttd{container-type:size}',
+    '.ta-deck .ta-ttd-game{display:grid;grid-template-columns:auto auto auto;grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-content:center;column-gap:4cqw;row-gap:6px}',
+    '.ta-deck .ta-ttd-hand{--c:calc(20cqh - 10px);grid-row:1 / span 2}',
+    '.ta-deck .ta-ttd-hand.r{grid-column:1}', '.ta-deck .ta-ttd-hand.b{grid-column:3}',
+    '.ta-deck .ta-ttd-board{--c:calc(23cqh - 26px);grid-column:2;grid-row:1;align-self:end}',
+    '.ta-deck .ta-ttd-rules{grid-column:2;grid-row:2;align-self:start}',
+    '.ta-deck .ta-ttd-cards{flex-direction:column;align-items:center;min-height:0}',
+    '.ta-deck .ta-ttd-cards .ta-ttd-card+.ta-ttd-card{margin-left:0;margin-top:calc(var(--c) * -.55)}',
+    '.ta-deck .ta-ttd-cards .ta-ttd-card{isolation:isolate}',
+    '.ta-deck .ta-ttd-card.sel{transform:translateX(-12px)!important}',
+    '.ta-deck .ta-ttd-hand.r .ta-ttd-card.sel{transform:translateX(12px)!important}',
+    /* Tornies: the Deck's own controls replace the game's on-screen pad */
+    '.ta-deck .ta-pt-pad,.ta-deck .ta-appbar .ta-pt-padbtn{display:none!important}',
+    /* phones held sideways: upright apps use the whole screen; game side panels are slimmer */
+    '.ta-deck.ta-dkc:not(.ta-land) .ta-app{left:0;right:0;box-shadow:none}',
+    '.ta-dkc .ta-appbar{height:30px}',
+    ['bogies', 'defence', 'flappy', 'eggdash'].map(function (g) { const P = '.ta-dkc.ta-land .ta-panel[data-game="' + g + '"]'; return P + '.ta-on{grid-template-columns:minmax(108px,124px) minmax(0,1fr);gap:6px 8px}' + P + ' .ta-help{display:none}'; }).join('\n'),
+    '.ta-dkc .ta-main,.ta-dkc.ta-land .ta-main{padding:6px}',
     /* phones and Torn PDA held sideways: the whole window, controls either side */
     '.ta-deck.ta-dkc .ta-phone{left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;padding:0;border-radius:0;box-shadow:none;animation:none}',
     '.ta-deck.ta-dkc .ta-screen{border-radius:0;box-shadow:none}',
@@ -1323,6 +1341,7 @@
   function wantsLand(id) {
     if (!id || (isFull() && !deckMode())) return false;
     if (LAND_APPS[id]) return true;
+    if (DECK_WIDE[id] && deckMode()) return true;
     return !!(games[id] && games[id].landscape && games[id].landscape());
   }
   function sizePhone() {
@@ -19424,7 +19443,7 @@ requestAnimationFrame(frame);
   }
   function fit() {
     if (!built || !active) return;
-    const touch = ptWrap.classList.contains('ta-pt-touch'), stage = $(panel, '.ta-stage'), land = root.classList.contains('ta-land');
+    const touch = ptWrap.classList.contains('ta-pt-touch') && !root.classList.contains('ta-deck'), stage = $(panel, '.ta-stage'), land = root.classList.contains('ta-land');
     let availW = stage.clientWidth - 16, availH = stage.clientHeight - 16;
     if (touch) { if (land) availW -= 2 * 150; else availH -= ($(panel, '.ta-pt-pad').offsetHeight || 170) + 10; }
     const s = Math.max(0.3, Math.min(availW / 720, availH / 480, 1.6));

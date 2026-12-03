@@ -10,10 +10,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ## 2.63.0 — 2026-12-03
 ### Added
-- **Torn Deck**, a handheld games console that replaces the phone on PCs. The screen is widescreen and much bigger (about 1400 × 880 on a 1080p monitor), and games scale up to fill it. Rotfall plays widescreen across the whole screen. Tornie Triad, Chess and Settings sit in a taller column in the middle.
+- **Torn Deck**, a handheld games console that replaces the phone on PCs. The screen is widescreen and much bigger (about 1400 × 880 on a 1080p monitor), and games scale up to fill it. Rotfall plays widescreen across the whole screen, Chess gets a big board with the move list beside it, and Tornie Triad uses the classic table: your opponent's hand on the left, the board in the middle, yours on the right. Leaderboards, Settings and the Art Pack pages sit in a taller column in the middle.
 - **Working controls:** D-pad and left stick = arrow keys, A = Space, B = Back, X = Enter, Y = the game's extra key (Upgrade in Faction Defence, End turn in Territories, Retry elsewhere), L = Shift, R = Pause. Home, Menu (Settings) and Lock buttons on top. Each press is one key in the open game; nothing is sent to Torn.
 - **Full screen:** the corner button on the Deck hides the console and fills the window (and the screen, where the browser allows). Esc or the button again to leave.
-- **Phones and Torn PDA:** held sideways, the Deck fills the screen with touch controls either side; held upright, it's the full-screen phone as before.
+- **Phones and Torn PDA:** held sideways, the Deck fills the screen with touch controls either side (Tornies' own touch pad steps aside, and game side panels are slimmer); held upright, it's the full-screen phone as before.
 - **Settings → Torn Deck** switches back to the phone.
 
 ## 2.62.1 — 2026-12-03
