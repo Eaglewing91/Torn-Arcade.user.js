@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.61.0 — 2026-12-03
+### Removed
+- **Legend of Aethra** and the Legends folder are gone from the phone, with its Soundtrack app, touch pad button and the page events that linked it. If you installed the Legend of Aethra scripts, you can remove them in Tampermonkey; Torn Arcade no longer uses them.
+
 ## 2.60.1 — 2026-12-03
 ### Changed
 - Tornie Triad: better choices when a game ends. Against the computer: **Rematch** (same hand and kind of game), switch between **Real Game** and **Practice Game**, **Random hand**, **Card Log** and **Change hand**. If a Real Game cost you a card from your hand, you're asked to pick a new one. Against another player: **Rematch** (sends them a Practice Game invite), **Online games** and **Change hand**.

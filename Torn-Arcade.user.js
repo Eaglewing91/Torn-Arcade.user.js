@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.60.1
-// @description  Adds a Mobile Phone link to Torn's sidebar that opens a mobile phone with seven game apps and a Legends folder for Legend of Aethra (a separate, optional game script): Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online) and Flappy Torn. Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
+// @version      2.61.0
+// @description  Adds a Mobile Phone link to Torn's sidebar that opens a mobile phone with eight game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn and Tornie Triad (a card game with your Tornies). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
 // @license      All Rights Reserved - for use on Torn (torn.com) only; no copying, modifying, redistribution or use elsewhere (see LICENCE below)
@@ -115,14 +115,6 @@
  *   pixel-art versions are used. The "Tornies Art" and "Character Art" apps
  *   on the phone show their status and link to them on GitHub (the link only
  *   opens when you tap it).
- * - LEGENDS FOLDER (optional): Legend of Aethra is a separate game script
- *   (with an optional Soundtrack script). This script talks to it only
- *   through page events: 'aethra:ping' / 'aethra:here' (installed? version),
- *   'aethra:open' (sent only when you tap Play; it draws inside the phone),
- *   'aethra:close' (you left it), 'aethra:closed' (it closed itself), and
- *   'aethra:pad', 'aethra:mute' and 'aethra:volume' (the touch pad button,
- *   the speaker button and the volume slider).
- *   No requests, no API key, nothing shared.
  * - EVENT NOTIFICATIONS (optional, off until you add an API key in
  *   Settings): while the phone is open, it asks the official Torn API
  *   (api.torn.com, /v2/user/events) for your new events every 5 seconds
@@ -427,11 +419,10 @@
   function setVolume(v, save) {
     volume = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
     volOuts.forEach(function (g) { try { g.gain.setTargetAtTime(volGain(volume), g.context.currentTime, 0.03); } catch (e) {} });
-    try { document.dispatchEvent(new CustomEvent('aethra:volume', { detail: JSON.stringify({ volume: volume }) })); } catch (e) {}   // Legend of Aethra follows the slider
     if (save) store.set('volume', volume);
   }
   // The phone's audio. Wakes it from any stopped state: 'suspended' (the browser's autoplay rule) and also
-  // 'interrupted', which iPhones and iPads use when another game's sound (Legend of Aethra's) took the speaker.
+  // 'interrupted', which iPhones and iPads use when another page's sound took the speaker.
   // A closed one is replaced.
   function ac() {
     if (!audioCtx || audioCtx.state === 'closed') { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
@@ -678,8 +669,6 @@
     eggdash: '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',
     flappy: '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'
 ,
-    laPlay: 'UklGRvIPAABXRUJQVlA4IOYPAABwPACdASqAAIAAPmEmj0UkIiEXjRYcQAYEtgBZnZ7j6+Z8zatv3r+1/qni56w8urnbzl/7T1ffp32AP1w6YPmb/cj1a/SR/ZPUM/mv/M6zP0APLo9mH+6/9z9zva9ulPhP5DPhkyO43+Y/ijIYy++QuoX7N4KEA3127+7V98Ia516J7A36T9ITQ6qG/zf+/IuP8+v+jgQkEsEynS5/W9YhQ/ebAy1H5UWPr+jJGPOxB+70jTxklxH7I1D01YR9C8ytN5VDxbZh93nOFIhX/bZYhlEmJuRaZF3sUb0T0guY6d1RTjn1KptI1kplUeAzHr8wiaTKuU+VwIErl9rOIubumLrKwD3dfhLXuxU0CMcMJlROaqTrhE2tjzcx2UK3dtsGo/R8ic7SsrTr/5lN0qrULAEj3toi+nufN/YhrzKBcOFbE10WnCYiOcw/PLpVfJQoQVMNC6/B5ls32PTSIqEw5WqVGLf6TvD9WIaAQ8NNKilQDjZUyk3f48eu4MbrNBpAE82NSqau0KHys9HGDOkCfmab6ShG4Veq7TsbkX792HfTmS3p+cUus9y+dwNawY62f+5bXvSt5Gy8OYWa2hX4yuNGf9VkSLd/3rsuVFeJzfg8fsMCAC5L6LHoTbZny+ayJrPRJTIfnaOZOoAA/vk6zwHexujabFCYj/83j+mPyg4jrrtabv8TZk/ylekbqwMN9FuDcJkAldngaq1qqH0EInrcXNVLLOnXKxavJAm9ID82HrgPp35yRHlGTN/wd2zyn7ZUZVpA8F98M/xNoM8e5q6C3UYxooE9/cJpgwtKqYs+sbinMCmfudx8aPzb/LndjEG3ua38D0lCvRNu7hdplH5qOtSQY4UvRZ3Te3tHqiQdrjl0jlHfIj7oB3QvaRy18ZunB2wbDrpEshDH/vOhhuL4KYMuqYzTwkMWCZlVbVSQxXC19jJdhO+HGKLStUenMJgWbPPwt4MVQVMWOdbTkhQg4pk8ULM3ESlGVH5EhEqDYFqvY8m7PLRSLmkO4Z3YjiRej/ykTP+9bUwDOGf/rO/n1ReuTUBLiRMcnWF/1FdMgcm7ZNQNEOzcH1io25jYBSOZQRbusdEl3uT+qDRcj1zGnHSYsurYr0OvQ6DzvBzR6MIX9ZSR3+qfWy5Mu7QMv1SfRvMJTUCTGbEl1q4Z3kg0TmGLvfZTEKd+QvLHwv+chky9D57E4ahJ9c99U3T44yN+AYSCa8eLUb6o2HntrJ82JJAcSOpnH3/KVdKc5yRYDsdpqUbVujNLiBYZTV3xNN1P4Xe9ivhwKs5idWD/thbz42VCvI+gt+7VeFc2GyN7+G13n8fEHaDnWNnWCqLQunv4VxNGc0UocIk+sL6X51X7TMSJyuVwGjQPteL3cbkhX4ycWdqp3MA1QR4XmE4QqP7qlJtJL7bNgAAqaYV5HrYG71igZn62bS7DFtt7RFoSYJGj2gt1S3exqvqRuu5lryhORqcofmoyx4M/lxlroz8lBpuZFMiSyZf3Lf0Q/HVhsuWzk9bcQCt8o+nf/+w4c+yWNmBZqZrAw1BYf75WI0bIUFUSKPlm6mq9dykIBJrSWc/2IjgW6qBzXfVYmQymofcgtH3mZRVflWWXvP1zn1zG8sUN+uK35XJCwHmp43j6yQl33kIeqLiRBN4FzQsOtlmLNlvb0Iqxhy4DOS4FW3rbKac7gAFq1sCqHxn3p01ovL9m0OD8LgQvVQ6f9tpZDyIDt7eFuDC7zeGG/BqEGQFNb0ZX28Tx3EF6KKhsL+8DhN+GH/9tu8eFy4PLwtYM5e0d889Au98NNDlXSBz5XY6VO8ZYkexe5QFJZxM4/emvdhrEFY/QuX3PiI1C2yBMLsGQe1uPIHEwdV4tc0BxqIuB81w+jBN5BIry0a5W8VVeIbqQXjRhsPwBJankhjISovDjdpAJ8N5h5XAjpjgiJa7OG/XKWvcDNgarnA+QXooRzuBptH2OstOHYzqb5D9geJNpeIJY0PdALxyI+vOJZNkBcgKLp9tPheVhfJDozXbl7e7DUcGP1aswj7f89KgI0e/dtMtDUkzI07CRFtPjD39cM79Q3Se5ez4Nn+kacqMuPzj8z8n6EQqpuJKO6w7V3Xwh5Nb+1L+Zp+Iusltq3nwazc4AeiWIXlnSJOdL6Sbn/jtSvI8Rq2t4DobyFKy6mz11TKP/vuDTYp7cHhOEDReB3NEO5wj4ATCvp+qJNXphuU8NH26PLq166MkpHCbaDx0/xPZu54JYS3UzVl204bsw20N2c03XReeTMkWuUgVTAKqhVIyn0DDcu84F+Thu3u4+F6L6coExbCjmElEgHIfdCzSP5jzDqcBvqqNpWTt3Rg2xuTN+35uSKv4XKQ6XhNVwq/miAHDXrbLsYaC4I+Chr2+JP/dt32YXB/lxd3LYF0/jFHEKWMgUR+vvipz2E69hTINXX2l6iGIfUayXqXw8ws6oWceREKoQnjR3nHHKBSUeso7AKXD4O12rbHdJIv9cJfuGXkOlSEpUHULX329vEnC7wz2DVSXF1b0vQdVwsCsm9WaWbHW17V2xgb63C1LYWgNjpnRlkyiJ0YGHrc2oyUn1ce363nDxMhvN9+sBPJg29d0B37zY4wApMGZhjkmhq7u5T+WMnxpqUi5J/n+GyKSKuzk/iXTIG+vnpXQd5o7cOVZZ+PAhLt6As434Ect9RwtUn97yfijz30WplohP8t9E/J7W/qhZ1dVGszy8uVDNrXHuoLXHZp+cH9HhJ6+s/UtULZt6KMZ1ujff/55d2xIHoC5H8NQNAfPznpk0AOeatbXLhPsIR/W+8mDUeT/3BruJIFtK4YuZap6cAvxIHl66PST6mgySXWfu7URNPA7n0gzquAgiO2nEGXS5Jt7XF6x31/PFPDrn2tsE7V4kuPz0MIFb0XsliXHgHZ3W6xsAj83lj+ArgLytABb0AJoijSS+LBHNtQJtrY2ltuXoXkr3SnIiUvdJeuOy5zh3p+xHfqTAJmwCJaFUw1QWY9xe84zGSJVK5ekINM5yVNZTafxzAsx2stF830wRx/ufean2SrkmRBv71fcFJxRl2VAWHFIMYumrQR7g26SLlIDbGAGacqx597tndPwnDHwVflz+klflRB1nceV8S5k6R8AiP0HrDxcx7f4oZlmN5du41293gFTzPS8SADczNoHlzluVPNRYdzYatEwzhhfiFHvyyCzbmHQaxTyw38cMZat4LYFMwxgmpPdOCrpXRxej02NNP15qC93x+bFuiB2Hnt9c+Tt40UKJMfig886hIiiRuTcXE978LjXPlOb1DJGYKRjh9qWOqcX7hgndywA/Y8CLl9YzsJngRe4n5Vo135EAee4Tbxtk/A2ODm/nz/UmbtC/5PyjrCzS+IhYk78PMPg2GAp/JYrWINXD56gUfxRjHaFp2FV/TiGQWRLSLe1F6jqouZw7c/qUu1G8qOJG290hS+aKx17d06lPiRgDIb/o9jsF9ihBzZre94XTneq788sH6RNbuK54+DxZf3mN/Te0wehBWmC6AagqHw262Ra392pdZOVjGZM+acDsHuO+DxIyV46oFOyoNSS9qZLevC5rjipVfT22CLdzfMfGpZ2m9ZknfcFzT+89YNlNsU+y7M9hc/222QW/uCsCYKVJF8E4qcM0rPPx5T1fexm+kxRlNOWSKGO6jkAVu67TxqppISpfaKuWiABROmgbui9SH6p8z3lTKavRue346hxhmQJzNDxhQp1K/juQzNdiaae96FJZfmKFslbUbxIGNMc2Bb4sPQ2tSUCoI+s3dqD4JcaluQ4dVAZnbx9UEmRlDVkdM00zb0PaUq5fp8WYtjU+4WtqdLqsui4kLxWzwlj+OW8U/1hsZhI7FkWLi6xlTwqGt2qM++Uuv/S5k07Bf8HWOISkLJamETCLXCFhbHn+jMVbjQBik5IpgQXDQKrUcTTVBJpkXIvwGdq1BNJxT/St8VNPuWn4L9UTWPwp5Joo5abeMyXQcheJxU70jRKxz24I3NX0RvYQ9ff4Yokr767SttKrXPM/j9IkoiD7P4LV1/jVGeThz0tUyYygc9bLh4gAjYVW6ToBBmH3P41rZ4YygkEvbuwuRoCk3Qkpi33svYr6taBteF+ZigBWBw4pwGD9vbvVrHIw+uFmtp1LAVutr07ZDlkUuAePxRLoGmvZWeH2XI6szJy6++3dtKv+0UWGxj1MABHczZhc9RBBsssLhsiZr+fVcPxSU1qaKvGDnY2t6RYZsDKctn+kAAmplApfkUhrirCo1rprtDm9NeAXQ8P7V6hURiIBt9ThL97zqlKj/uZ0RWYvLO4AZciQLWBH+zrlwpB7tpK5F3sacq4YoFZ1PH9rVxaydf0W09dck3W8jDXIoJDRCpe1qrp5k7z0BMT/lUP2SfRrWkqlPUW64eUCFoLVZzyxMXXL2/qBBym+PufHAIDPTeW4ypu/ZLO7Z7BrnJMpbwkMBcrmGOsueCkXF+ugpkD5bgyV37nJeNTHXfUk9VPWzDg2Fxb5+VLGajkXpq7krxzHvmxbS2CtFDPX0BqrqEv4L41w9ZFtL9gdAYyK69J789dHiYsyZgShlBv4JSS54pWQuNsn1cVqKb58Y6P99F0Bsd6W6ou5uolDQJFU80imVI2AUI2DF1ciOcECkEcOOZDp9FsAzOfplG90oZW/AJi1Cnwgf11GSVVhnrghT1SLl+e6vaY3Rmr8CQZjqjoIqPRZhhw7FjIbn8RpEmZiSsrQ3j1jOjiAV9poXwVQNw72eFO9Bs7p0Z0Jz8X673T1MCaOJZzZuVfS0vT98/gqvuzpbxdqv9V0NZFaXLbUBcWWwcO/gwk8h/9RuzQVxdbSTNGKQ9WtfgxECqqWeVGkbjclwixrvQxhleLUVD14Y5XFBz6vb9tm8wgFpU4L7yvcA7miLwCaZaZb9Y0ChOVlOJp6QXDmhaA3AfhtxsJj3F3i+uMN4AT65htfivb5jdT9w7l0VGWbxj7M9cwUvvVpUe0vprh1nJBIflzTMLhpmAOR1CiP5RtBz8yZE+fj5sSAyiIcDgsdhdWGaZzGoIuVVlXw+z5gzyFKT640+gDUyK7DMnlYjPg3n/ppZ07GQqCm/F5h49dJbDk+ka0Ed98pXjUWKgBb21QEH92ZCvIAGmj2H1SAuu1JPa8MqotQAScgAKQrnTcIfm10VSXOSD3GScK6mxcf4cXeBw7XdSUj6uP1eAPMFMuGHy9ZREO2NDfNNkDxk6dBpBkMjLGZbuuhvY1MgsBLAdD/k7ksk1cMiQZkau/DZiFTtRb8gqjbdyVWQ6MOagFQa93gMDqSOnAzuHvC6F6b7hAvs+CdlFX+MiQRZf1sSv80fXHQjCAElTuiBjoOPAA5o9UNJ6OJRNrN/ttJVkaMv1eCKhqXqf+xlYiZP59ruiHN0b4t0lxAAA==',
-    laMusic: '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'
   };
   const SYS_APPS = [
     { id: 'scores',   name: 'Leaderboards', icon: '🏆', bg: ['#ffd65a', '#d08a10'] },
@@ -691,21 +680,9 @@
     { id: 'artC', pack: 'chars', name: 'Character Art', title: 'Character Art Pack', icon: '🖌️', bg: ['#c39bff', '#5a3ab8'], size: '1.4 MB', what: 'illustrated portraits for the gym leaders, story characters, trainers and your outfits, plus the Faction Defence maps and the Egg Dash and Torn Territories artwork' },
     { id: 'artR', pack: 'ravenport', addon: 1, name: 'Ravenport', title: 'Ravenport Expansion', icon: '⚓', bg: ['#5ac8e0', '#2a3a8a'], size: '0.8 MB', what: 'the Ravenport expansion for Tornies: a new region across the sea for Champions, with 78 new Tornies, the Dragon and Fairy types, three new Arenas and a new story' }
   ];
-  // The Legends folder: Legend of Aethra, a separate game script, next to its optional Soundtrack. Free, like every game.
-  const LEGENDS = { id: 'legends', name: 'Legends', title: 'Legends', icon: '📁', bg: ['#4a3a7a', '#1a1030'] };
-  const LEGEND_APPS = [
-    { id: 'laPlay', name: 'Aethra', title: 'Legend of Aethra', icon: '💎', bg: ['#6a8aff', '#1a2050'], size: 'about 2.2 MB' },
-    { id: 'laMusic', name: 'Aethra Music', title: 'Aethra Soundtrack', icon: '🎶', bg: ['#c07aff', '#3a1a6a'], size: 'about 16 MB' }
-  ];
-  // Legend of Aethra (a separate script): a 16-bit style RPG that plays inside the phone
-  const LA_GAME_APP = { id: 'laGame', name: 'Aethra', title: 'Legend of Aethra', icon: '💎', bg: ['#6a8aff', '#1a2050'] };
-  const LA_URL = {
-    game: 'https://github.com/Eaglewing91/Legend-of-Aethra/raw/main/build/Legend-of-Aethra.user.js',
-    music: 'https://github.com/Eaglewing91/Legend-of-Aethra/raw/main/build/Legend-of-Aethra-Soundtrack.user.js'
-  };
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
-  const LAND_APPS = { laGame: 1, pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
-  const VERSION = '2.60.1';
+  const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
+  const VERSION = '2.61.0';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -794,18 +771,6 @@
     '.ta-dock{position:relative;margin:auto 12px 22px;padding:12px 10px;border-radius:30px;display:flex;justify-content:space-around;background:rgba(255,255,255,.16);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14)}',
     '.ta-dock .ta-applabel{display:none}',
     '.ta-artrow{margin-top:auto;padding-bottom:2px}',
-    '.ta-appbar .ta-lv-padbtn{display:none}', '.ta-root[data-app="laGame"] .ta-appbar .ta-lv-padbtn{display:grid}', '.ta-appbar .ta-lv-padbtn.ta-on{border-color:#e0843a;background:#5a3416}',
-    '.ta-root[data-app="laGame"] .ta-main{padding:0;overflow:hidden;position:relative;background:#000}', '.ta-panel[data-game="laGame"]{position:absolute;inset:0;min-height:0;gap:0;padding:0}', '#ta-la-host{position:absolute;inset:0;overflow:hidden;background:#000}',
-    /* The Legends folder */
-    '.ta-folderbtn .ta-appicon{background:rgba(255,255,255,.2)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:grid;grid-template-columns:repeat(2,20px);grid-auto-rows:20px;gap:5px;place-content:center;font-size:12px}',
-    '.ta-folderbtn .ta-mini{position:relative;overflow:hidden;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:12px;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.35)}',
-    '.ta-folder{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:20px;background:rgba(5,8,13,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:ta-open .2s cubic-bezier(.2,1,.4,1)}', '.ta-folder[hidden]{display:none}',
-    '.ta-fbox{width:min(300px,100%);padding:16px 12px 14px;border-radius:30px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.16);color:#fff;font:500 12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:center}',
-    '.ta-fbox>b{display:block;font-size:20px;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.6)}',
-    '.ta-fbox>em{display:inline-block;margin:6px 0 2px;padding:2px 9px;border-radius:9px;font-style:normal;font-weight:800;font-size:10.5px;color:#3a2400;background:linear-gradient(180deg,#ffd65a,#d08a10)}',
-    '.ta-fbox .ta-grid{grid-template-columns:repeat(2,1fr);padding:16px 10px 10px}',
-    '.ta-fbox>small{display:block;color:#dfe6ef;font-size:11px;opacity:.9}',
-    '.ta-lvnote{padding:10px 12px;color:var(--muted);font-size:11.5px;line-height:1.4}', '.ta-lvnote strong{color:#ffd27a}',
     '.ta-artrow + .ta-dock{margin-top:6px}',
     '.ta-appicon.ta-dim{filter:grayscale(.8) brightness(.72)}',
     '.ta-appbtn .ta-dl{position:absolute;right:-5px;top:-5px;z-index:2;width:22px;height:22px;border-radius:11px;display:grid;place-items:center;font-size:12px;background:#2f7bd1;box-shadow:0 2px 6px rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.85)}',
@@ -963,14 +928,9 @@
     '.ta-launch[hidden]{display:none}'
   ].join('\n'));
 
-  function appArt(a) { const k = a.id === 'laGame' ? 'laPlay' : a.id; return APP_ART[k] ? '<img class="ta-appart" src="data:image/webp;base64,' + APP_ART[k] + '" alt="">' : a.icon; }
+  function appArt(a) { const k = a.id; return APP_ART[k] ? '<img class="ta-appart" src="data:image/webp;base64,' + APP_ART[k] + '" alt="">' : a.icon; }
   function appIcon(a, cls) {
     return '<span class="ta-appicon' + (cls ? ' ' + cls : '') + '" style="background:linear-gradient(160deg,' + a.bg[0] + ',' + a.bg[1] + ')">' + appArt(a) + '</span>';
-  }
-  function folderButton() {
-    return '<button type="button" class="ta-appbtn ta-folderbtn" data-app="legends"><span class="ta-appicon">' +
-      LEGEND_APPS.map(function (a) { return '<span class="ta-mini" style="background:linear-gradient(160deg,' + a.bg[0] + ',' + a.bg[1] + ')">' + appArt(a) + '</span>'; }).join('') +
-      '</span><span class="ta-applabel">' + LEGENDS.name + '</span></button>';
   }
   function appButton(a) {
     return '<button type="button" class="ta-appbtn" data-app="' + a.id + '">' + appIcon(a) + '<span class="ta-applabel">' + a.name + '</span></button>';
@@ -991,8 +951,8 @@
           '<span class="ta-sicons"><span class="ta-bars"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8.5px"></i><i style="height:11px"></i></span><span>TornTel</span><span class="ta-batt"><i></i></span></span></div>' +
         '<div class="ta-home">' +
           '<div class="ta-widget"><button type="button" class="ta-lock" data-act="close" title="Lock phone (closes it; your games are saved)">🔒 Lock</button><b class="ta-wclock">00:00</b><span class="ta-wdate"></span><em>Torn City Time</em></div>' +
-          '<div class="ta-note" hidden><span class="ta-noteicon">👋</span><div class="ta-notetext"><b>Welcome to Torn Arcade v' + VERSION + '!</b><small>Seven games in your pocket, plus Legend of Aethra in the Legends folder. Start with Tornies, and grab the free Art Packs on the bottom row for illustrated artwork. Bugs or ideas? Message Eaglewing [571041].</small></div><button type="button" class="ta-notex" title="Dismiss">✕</button></div>' +
-          '<div class="ta-grid">' + folderButton() + GAMES.map(appButton).join('') + '</div>' +
+          '<div class="ta-note" hidden><span class="ta-noteicon">👋</span><div class="ta-notetext"><b>Welcome to Torn Arcade v' + VERSION + '!</b><small>Eight games in your pocket. Start with Tornies, and grab the free Art Packs on the bottom row for illustrated artwork. Bugs or ideas? Message Eaglewing [571041].</small></div><button type="button" class="ta-notex" title="Dismiss">✕</button></div>' +
+          '<div class="ta-grid">' + GAMES.map(appButton).join('') + '</div>' +
           '<div class="ta-grid ta-artrow">' + ART_APPS.map(appButton).join('') + '</div>' +
           '<div class="ta-dock">' + SYS_APPS.map(function (a) { return (a.id === 'settings' ? appButton(DEV_APP).replace('<button ', '<button hidden ') : '') + appButton(a); }).join('') + '</div>' +
           '<div class="ta-homebar" data-act="close" title="Lock phone"><i></i></div>' +
@@ -1023,14 +983,6 @@
   function showNews() {
     if (store.get('news240', 0) === 1) { newsEl.hidden = false; return; }
   }
-  // The Legends folder (opens over the home screen; tap outside it to close)
-  const folderEl = document.createElement('div');
-  folderEl.className = 'ta-folder'; folderEl.hidden = true;
-  folderEl.innerHTML = '<div class="ta-fbox"><b>' + LEGENDS.title + '</b>' +
-    '<div class="ta-grid">' + LEGEND_APPS.map(appButton).join('') + '</div></div>';
-  $(root, '.ta-screen').appendChild(folderEl);
-  folderEl.addEventListener('click', function (e) { if (e.target === folderEl) { folderEl.hidden = true; sfx.click(); } });
-  function openFolder() { laPing(); refreshLegendIcons(); folderEl.hidden = false; }
   newsEl.addEventListener('click', function (e) {
     const b = e.target.closest('[data-news]'); if (!b) return;
     store.set('news240', 2); newsEl.hidden = true; sfx.click(); showNews();
@@ -1234,23 +1186,6 @@
   }
   const scoresBox = sysPanel('scores'), settingsBox = sysPanel('settings');
   const artBox = { artT: sysPanel('artT'), artC: sysPanel('artC'), artR: sysPanel('artR') };
-  const lvBox = { laPlay: sysPanel('laPlay'), laMusic: sysPanel('laMusic') };
-  // The touch pad switch for Legend of Aethra, in the app bar like Tornies' (on by default on touch screens)
-  function lvPadOn() { return store.get('lvPad', (function () { try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })()); }
-  const lvPadBtn = document.createElement('button'); lvPadBtn.type = 'button'; lvPadBtn.className = 'ta-icon ta-lv-padbtn' + (lvPadOn() ? ' ta-on' : ''); lvPadBtn.innerHTML = '🎮'; lvPadBtn.title = 'Touch pad on/off';
-  $(root, '.ta-appbar').insertBefore(lvPadBtn, muteBtn);
-  lvPadBtn.addEventListener('click', function () {
-    const on = !lvPadOn(); store.set('lvPad', on); lvPadBtn.classList.toggle('ta-on', on); sfx.click();
-    try { document.dispatchEvent(new CustomEvent('aethra:pad', { detail: JSON.stringify({ on: on }) })); } catch (e) {}
-  });
-  // Legend of Aethra plays inside its own panel: the game draws into #ta-la-host when it gets 'aethra:open'
-  const laPanel = document.createElement('section'); laPanel.className = 'ta-panel'; laPanel.dataset.game = 'laGame';
-  laPanel.innerHTML = '<div id="ta-la-host"></div>'; main.appendChild(laPanel);
-  games.laGame = {
-    enter: function () { try { document.dispatchEvent(new CustomEvent('aethra:open', { detail: JSON.stringify({ host: 'ta-la-host', pad: lvPadOn(), muted: muted, volume: volume }) })); } catch (e) {} },
-    leave: function () { try { document.dispatchEvent(new CustomEvent('aethra:close')); } catch (e) {} },
-    onKey: function () { return false; }   // the game reads the keys itself
-  };
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   const SCORE_FMT = {
@@ -1341,47 +1276,6 @@
       if (t.dataset.art === 'toggle') { api.setOn(a.pack, !artInfo(a).on); sfx.click(); setTimeout(function () { renderArt(id); refreshArtIcons(); }, 50); }
     });
   });
-
-  /* Legends folder: which games are installed (the Install buttons are ordinary links to GitHub) */
-  function lvInstalled(id) { if (id === 'laPlay') return !!LAS.ver; if (id === 'laMusic') return laMusicParts().some(Boolean); return false; }
-  function refreshLegendIcons() {
-    LEGEND_APPS.forEach(function (a) {
-      const b = $(folderEl, '[data-app="' + a.id + '"]'); if (!b) return;
-      const on = lvInstalled(a.id);
-      $(b, '.ta-appicon').classList.toggle('ta-dim', !on);
-      let dl = $(b, '.ta-dl');
-      if (!on && !dl) { dl = document.createElement('span'); dl.className = 'ta-dl'; dl.textContent = '⬇️'; b.appendChild(dl); }
-      if (on && dl) dl.remove();
-    });
-    if (current === 'laPlay' || current === 'laMusic') renderAethra(current);
-  }
-  /* Legend of Aethra: a separate script, linked through page events only ('aethra:ping' / 'aethra:here',
-     'aethra:open', 'aethra:close', 'aethra:closed'). Its Soundtrack parts mark the page when they load. */
-  const LAS = { ver: '', art: '' };
-  document.addEventListener('aethra:here', function (e) { try { const d = JSON.parse(e.detail); LAS.ver = String(d.version || '').slice(0, 20); LAS.art = String(d.art || document.documentElement.dataset.aethraArt || '').slice(0, 20); } catch (x) {} });
-  document.addEventListener('aethra:closed', function () { if (isOpen && current === 'laGame') goHome(); });
-  function laPing() { try { document.dispatchEvent(new CustomEvent('aethra:ping')); } catch (e) {} }
-  function laMusicParts() { return [document.documentElement.dataset.aethraMusic1 || '']; }
-  function renderAethra(id) {
-    laPing();
-    const a = appInfo(id), box = lvBox[id], on = !!LAS.ver;
-    if (id === 'laPlay') {
-      box.innerHTML = '<div class="ta-group"><div class="ta-list"><div class="ta-row">' + iconSmall(a) + '<div class="ta-rtext"><b>' + a.title + '</b><small>' +
-        (on ? 'Installed · version ' + esc(LAS.ver) : 'Not installed · ' + a.size) + '</small></div>' + (on ? '<button type="button" class="ta-btn ta-mapbtn" data-la="play">Play</button>' : '') + '</div>' +
-        '</div></div>' +
-        '<div class="ta-group"><div class="ta-list"><p class="ta-lvnote">⚠️ <strong>Large scripts:</strong> the game is about 2.2 MB and its Soundtrack about 16 MB, much bigger than a usual userscript. They can take a moment to install and load, and <strong>some mobile browsers and userscript managers may not be able to install or run scripts this size</strong>. If the Soundtrack won\'t install or slows your phone down, leave it out: the game still plays, without music. A PC or laptop is the most reliable way to play.</p></div></div>' +
-        '<div class="ta-group"><h3>About</h3><div class="ta-list"><p class="ta-lvnote">A <strong>16-bit style role-playing game</strong> with active-time battles. A young Warden takes a contract to sneak rebels into a reactor, and falls into a story about stolen memories, four Crystals and a sky that is about to break. <strong>Five acts</strong>, a world map you can cross on foot, by talonbird, skimmer, boat, submersible and airship, <strong>Prisms</strong> to slot spells and skills, Surge Arts, Echo summons, the <strong>Arcana</strong> card game, talonbird races, an arena, side quests and super-bosses. Three save files plus a resume point when you close it.<br><br>Controls: <strong>Arrows/WASD</strong> move · <strong>Z</strong>, <strong>Enter</strong> or <strong>Space</strong> OK · <strong>X</strong> or <strong>Esc</strong> back · <strong>C</strong> menu · <strong>Shift</strong> run · <strong>M</strong> world map · hold <strong>Q+E</strong> to flee a battle. The ✕ in the corner returns to the phone. On a touch screen, use the touch pad (🎮 in the top bar).</p>' +
-        (on ? '' : '<div class="ta-artinst"><a class="ta-btn" href="' + LA_URL.game + '" target="_blank" rel="noopener">Install Legend of Aethra</a><small>Opens the script on GitHub, where Tampermonkey shows its install screen. Once installed, reload the page. It makes no requests and needs no API key; your saves stay in Tampermonkey storage on this device.</small></div>') +
-        '</div></div>';
-      return;
-    }
-    const v = laMusicParts()[0];
-    box.innerHTML = '<div class="ta-group"><div class="ta-list"><div class="ta-row"><span class="ta-ricon" style="background:' + (v ? '#3a9a5a' : '#5a6676') + '">🎶</span><div class="ta-rtext"><b>Aethra Soundtrack</b><small>All 45 tracks. ' + (v ? 'Installed · version ' + esc(v) : 'Not installed · about 16 MB') + '</small></div>' +
-      (v ? '' : '<a class="ta-btn ta-mapbtn" href="' + LA_URL.music + '" target="_blank" rel="noopener">Install</a>') + '</div></div></div>' +
-      '<div class="ta-group"><div class="ta-list"><p class="ta-lvnote">⚠️ <strong>Large scripts:</strong> the game is about 2.2 MB and its Soundtrack about 16 MB, much bigger than a usual userscript. They can take a moment to install and load, and <strong>some mobile browsers and userscript managers may not be able to install or run scripts this size</strong>. If the Soundtrack won\'t install or slows your phone down, leave it out: the game still plays, without music. A PC or laptop is the most reliable way to play.</p></div></div>' +
-      '<div class="ta-group"><h3>About</h3><div class="ta-list"><p class="ta-lvnote">The background music for Legend of Aethra: an original orchestral score in the spirit of the classic 16-bit role-playing games, with a theme for every town, battle and character, in one optional script. Without it you still hear the sound effects (they are built into the game), but no music. It makes no requests, needs no API key and stores nothing: it only hands its music to the game. Reload the page after installing.</p></div></div>';
-  }
-  lvBox.laPlay.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-la="play"]')) { sfx.click(); openApp('laGame'); } });
 
   /* ================= Dev app (Eaglewing [571041] only) =================
      Makes signed gift codes for Tornies. It only shows when the Torn ID on the page you're viewing is the developer's
@@ -2274,23 +2168,18 @@
   /* Opening apps */
   function refreshNav() {
     refreshArtIcons();
-    laPing(); refreshLegendIcons();
     if (current === 'scores') renderScores();
   }
-  function appInfo(id) { return GAMES.concat(SYS_APPS, ART_APPS, LEGEND_APPS, [LA_GAME_APP, DEV_APP]).find(function (a) { return a.id === id; }); }
+  function appInfo(id) { return GAMES.concat(SYS_APPS, ART_APPS, [DEV_APP]).find(function (a) { return a.id === id; }); }
   function openApp(id) {
-    if (id === 'legends') { openFolder(); return; }
-    if (id === 'laPlay') { laPing(); if (LAS.ver) id = 'laGame'; }
     const a = appInfo(id);
     if (!a) return;
-    folderEl.hidden = true;
     tornLeft();
     if (current && games[current]) games[current].leave();
     current = id; root.dataset.app = id;
     if (id === 'scores') { renderScores(); if (lbTab === 'global') lbLoad(lbBoard); }
     if (id === 'settings') renderSettings();
     if (id === 'artT' || id === 'artC' || id === 'artR') renderArt(id);
-    if (id === 'laPlay' || id === 'laMusic') renderAethra(id);
     if (id === 'dev') renderDev();
     appTitle.textContent = a.title || a.name;
     main.querySelectorAll('.ta-panel').forEach(function (p) { p.classList.toggle('ta-on', p.dataset.game === id); });
@@ -2342,7 +2231,6 @@
   function setMuted(m) {
     muted = !!m; store.set('muted', muted);
     if (games.territories && games.territories.mute) games.territories.mute(muted);
-    try { document.dispatchEvent(new CustomEvent('aethra:mute', { detail: JSON.stringify({ muted: muted }) })); } catch (e) {}   // Legend of Aethra follows the phone's mute
     muteBtn.textContent = muted ? '🔇' : '🔊';
     muteBtn.title = muted ? 'Sound off (click to turn on)' : 'Sound on (click to mute)';
   }
