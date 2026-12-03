@@ -994,6 +994,9 @@
     '.ta-root.ta-deck.ta-dkfull .ta-screen>.ta-dk-exit{display:flex;position:absolute;z-index:80;right:8px;bottom:8px;opacity:.45}',
     '.ta-root.ta-deck.ta-dkfull .ta-screen>.ta-dk-exit:hover{opacity:1}',
     '.ta-deck .ta-artrow{margin-top:0;padding-top:4px}',
+    '.ta-land .ta-panel[data-game="rotfall"].ta-on{grid-template-columns:minmax(0,1fr)}',
+    '.ta-land .ta-panel[data-game="rotfall"] .ta-bar,.ta-land .ta-panel[data-game="rotfall"] .ta-stats,.ta-land .ta-panel[data-game="rotfall"] .ta-help{display:none}',
+    '.ta-land .ta-panel[data-game="rotfall"] .ta-stage{grid-column:1}',
     /* phones and Torn PDA held sideways: the whole window, controls either side */
     '.ta-deck.ta-dkc .ta-phone{left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;padding:0;border-radius:0;box-shadow:none;animation:none}',
     '.ta-deck.ta-dkc .ta-screen{border-radius:0;box-shadow:none}',
@@ -4214,6 +4217,8 @@ requestAnimationFrame(frame);
       enter: function () { if (!frame) build(); else { post({ rf: 'resume' }); audio(); prizes(); } setTimeout(function () { try { frame.focus(); } catch (e) {} }, 50); },
       leave: function () { post({ rf: 'pause' }); },
       onKey: function () { return false; },
+      // On the Torn Deck Rotfall plays wide (the game sizes its view to the screen); on the phone it stays upright.
+      landscape: function () { return root.classList.contains('ta-deck'); },
       audio: audio
     };
   })();
