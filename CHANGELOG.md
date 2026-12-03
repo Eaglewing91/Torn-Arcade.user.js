@@ -8,6 +8,15 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.62.0 — 2026-12-03 (server 1.12.0, Character Art 1.9.0)
+### Added
+- **Rotfall**, a new app on the home screen: a zombie horde survivor in a fallen Torn City. Six stages (Westgate, Torn City Hospital, Midtown Subway, City Centre Mall, The Docks, TornTech Lab) on Normal, Hard and Nightmare, plus Endless and a Daily Challenge. Ten weapons with evolutions, seven survivors, gear, upgrades and mastery.
+- **No shop for real money.** Coins are earned in runs. **Serum** comes from the 30-day loyalty calendar, the Daily Challenge leaderboard, or a coin swap (2,500 coins each, up to 10 a day).
+- **Rotfall leaderboards** (Online play, verified): Daily Challenge, Endless, Most Kills and Nightmare Clears. Runs are checked with a ticket from the server; the Daily Challenge top 10 win serum or coins.
+- **Character Art 1.9.0** adds Rotfall's illustrated zombies, bosses and survivors. Without it the game draws its own.
+### Changed
+- Terms of Service (Online play): the server also keeps your Rotfall leaderboard scores and Daily Challenge prizes.
+
 ## 2.61.0 — 2026-12-03
 ### Removed
 - **Legend of Aethra** and the Legends folder are gone from the phone, with its Soundtrack app, touch pad button and the page events that linked it. If you installed the Legend of Aethra scripts, you can remove them in Tampermonkey; Torn Arcade no longer uses them.

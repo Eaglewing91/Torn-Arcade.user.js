@@ -10,9 +10,10 @@ const chess = require('./chess');
 const trades = require('./trades');
 const saves = require('./saves');
 const triad = require('./triad');
+const rotfall = require('./rotfall');
 
 const PORT = Number(process.env.PORT) || 8080;
-const VERSION = '1.11.1';
+const VERSION = '1.12.0';
 // The 2.40 fresh start: scores and cloud saves for every game except Tornies must come from Torn Arcade 2.40.0 or later
 // (older copies still hold the scores from before the reset).
 const MIN_SCRIPT = [2, 40, 0];
@@ -44,7 +45,9 @@ BOARDS['varrowmere:kills'] = { dir: 'desc', min: 1, max: 10000000 };            
 BOARDS['invasion:standard'] = { dir: 'desc', min: 1, max: 100000000 };
 BOARDS['banker:best'] = { dir: 'desc', min: 1, max: 25000000 };
 // Tornie Triad (2.59): written only by the server from the games it ran; scores sent from phones are refused
-triad.BOARD_KEYS.forEach(function (k) { BOARDS['triad:' + k] = { dir: 'desc', min: 0, max: 1e9, server: true }; });   // Deal or No Deal: biggest win, in cents (1 cent to $250,000)
+triad.BOARD_KEYS.forEach(function (k) { BOARDS['triad:' + k] = { dir: 'desc', min: 0, max: 1e9, server: true }; });
+// Rotfall (2.62): also written only by the server, from checked runs
+rotfall.BOARDS.forEach(function (k) { BOARDS['rotfall:' + k] = { dir: 'desc', min: 0, max: 1e9, server: true }; });   // Deal or No Deal: biggest win, in cents (1 cent to $250,000)
 const ORIGINS = ['https://www.torn.com', 'https://torn.com'];
 
 /* ---------- Rate limits: per IP, in memory (one server instance) ---------- */
@@ -187,6 +190,7 @@ async function route(req, res, url) {
   if (path.indexOf('/v1/tt/') === 0) return tt.route(req, res, url, ctx);
   if (path.indexOf('/v1/chess/') === 0) return chess.route(req, res, url, ctx);
   if (path.indexOf('/v1/triad/') === 0) return triad.route(req, res, url, ctx);
+  if (path.indexOf('/v1/rotfall/') === 0) return rotfall.route(req, res, url, ctx);
   if (path === '/v1/trades' || path.indexOf('/v1/trades/') === 0 || path.indexOf('/v1/admin/') === 0) return trades.route(req, res, url, ctx);
   if (method === 'PUT' && path.indexOf('/v1/saves/') === 0 && path !== '/v1/saves/tornies' && !newEnough(req)) return fail(res, 426, 'update', 'Update Torn Arcade to keep using cloud saves.');
   if (path === '/v1/saves' || path.indexOf('/v1/saves/') === 0) return saves.route(req, res, url, ctx);
@@ -210,7 +214,7 @@ async function route(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (path === '/v1/me' && method === 'DELETE') {   // wipes the account, its sign-ins and its ratings
-    tt.forget(me.id); chess.forget(me.id); triad.forget(me.id);
+    tt.forget(me.id); chess.forget(me.id); triad.forget(me.id); rotfall.forget(me.id);
     await db.q('DELETE FROM accounts WHERE id = $1', [me.id]);
     return send(res, 200, { ok: true, deleted: true });
   }
@@ -252,8 +256,8 @@ const server = http.createServer(function (req, res) {
 server.requestTimeout = 15000;
 server.headersTimeout = 10000;
 
-db.migrate().then(function () { return tt.migrate(); }).then(function () { return chess.migrate(); }).then(freshStart).then(function () { return trades.migrate(); }).then(function () { return saves.migrate(); }).then(function () { return triad.migrate(); }).then(function () {
-  tt.start(); chess.start(); triad.start();
+db.migrate().then(function () { return tt.migrate(); }).then(function () { return chess.migrate(); }).then(freshStart).then(function () { return trades.migrate(); }).then(function () { return saves.migrate(); }).then(function () { return triad.migrate(); }).then(function () { return rotfall.migrate(); }).then(function () {
+  tt.start(); chess.start(); triad.start(); rotfall.start();
   server.listen(PORT, function () { console.log('Torn Arcade server ' + VERSION + ' on port ' + PORT); });
 }).catch(function (e) { console.error('database setup failed', e.message); process.exit(1); });
 
