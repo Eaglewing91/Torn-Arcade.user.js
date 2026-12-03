@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.63.2 — 2026-12-03
+### Changed
+- **New Torn Deck home screen**, laid out like a console: the game you last played (or the one you pick) shown big with Play and Leaderboards, your nine games in a row below, and the Art Packs underneath. Arrow keys or the D-pad move along the row, A or Enter plays. Leaderboards, Settings, the clock and Lock are along the top. The phone keeps its own home screen.
+
 ## 2.63.1 — 2026-12-03
 ### Changed
 - The sidebar link is now called **Torn Deck** (was Mobile Phone), and so is the floating button on pages without the sidebar.
