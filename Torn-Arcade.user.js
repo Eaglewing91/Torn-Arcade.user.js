@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.65.0
+// @version      2.66.0
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -688,7 +688,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1, scores: 1, artT: 1, artC: 1, artR: 1, dev: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.65.0';
+  const VERSION = '2.66.0';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -4822,6 +4822,19 @@ requestAnimationFrame(frame);
       '.ta-ttd-top,.ta-ttd-start,.ta-ttd-game{position:relative;z-index:1}',
       '.ta-ttd [hidden]{display:none!important}',
       '.ta-ttd button{appearance:none;font:600 12px ' + FONT_T + ';color:#eef2f5;background:#16202a;border:1px solid #2c3a47;border-radius:8px;padding:7px 10px;margin:0;cursor:pointer;min-height:34px}',
+      '.ta-ttd-home{position:relative;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px 14px 16px;text-align:center}',
+      '.ta-ttd-logo{font:700 40px/1 ' + FONT_N + ';letter-spacing:3px;color:#fff;text-shadow:0 0 18px #d8a84a88,0 3px 0 #6a2a1a}', '.ta-ttd-logo span{color:#f6d77a}',
+      '.ta-ttd-tag{color:#cfd8e0;font-size:13px;margin-top:-4px}',
+      '.ta-ttd-xp{width:min(320px,90%);font-size:12px;color:var(--dim)}', '.ta-ttd-xp i{display:block;height:6px;border-radius:3px;background:#ffffff1a;margin-top:4px;overflow:hidden}', '.ta-ttd-xp i b{display:block;height:100%;background:linear-gradient(90deg,#d8a84a,#f6d77a)}',
+      '.ta-ttd-mm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(560px,100%)}',
+      '.ta-ttd .ta-ttd-mm button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:12px 14px;border-radius:12px;background:#0b1218d9;text-align:left;min-height:66px}',
+      '.ta-ttd .ta-ttd-mm button b{font:700 15px ' + FONT_N + ';color:#fff}', '.ta-ttd .ta-ttd-mm button small{font-size:11.5px;color:var(--dim);font-weight:500}',
+      '.ta-ttd .ta-ttd-mm button.main{grid-column:1 / -1;border-color:#d8a84a;background:linear-gradient(135deg,#3a2a10e6,#0b1218e6)}', '.ta-ttd .ta-ttd-mm button.main b{font-size:18px;color:#f6d77a}',
+      '.ta-ttd .ta-ttd-mm button.ta-ttd-glow{border-color:#f6d77a;box-shadow:0 0 10px #f6d77a80}',
+      '.ta-ttd-strip{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:12px}', '.ta-ttd-strip span{background:#0009;border:1px solid #2c3a47;border-radius:20px;padding:3px 10px}',
+      '.ta-ttd-start .ta-ttd-bar{display:none}',
+      '.ta-deck .ta-ttd-logo{font-size:clamp(40px,9cqh,84px)}', '.ta-deck .ta-ttd-mm{width:min(760px,100%);gap:12px}', '.ta-deck .ta-ttd .ta-ttd-mm button{min-height:clamp(66px,11cqh,110px);padding:14px 20px}',
+      '.ta-deck .ta-ttd .ta-ttd-mm button b{font-size:clamp(15px,2.6cqh,22px)}', '.ta-deck .ta-ttd .ta-ttd-mm button.main b{font-size:clamp(18px,3.4cqh,30px)}', '.ta-deck .ta-ttd .ta-ttd-mm button small{font-size:clamp(11.5px,1.8cqh,15px)}',
       '.ta-ttd button:hover:not(:disabled){border-color:#5b7286}', '.ta-ttd button:disabled{opacity:.4;cursor:default}',
       '.ta-ttd .ta-ttd-go{background:#1d5a3a;border-color:#2fa56a}', '.ta-ttd .ta-ttd-real{background:#5a3a12;border-color:#d8a84a}',
       '.ta-ttd-top{display:flex;align-items:center;gap:8px;padding:8px 10px 4px}',
@@ -4901,7 +4914,9 @@ requestAnimationFrame(frame);
     const panel = makePanel('triad', 'Tornie Triad', 'The card game with your Tornies.', '', [],
       '<div class="ta-ttd"><div class="ta-ttd-bg"></div>' +
         '<div class="ta-ttd-top"><h3>Tornie Triad</h3><button type="button" class="ta-ttd-rank" data-t="rank"></button><div class="ta-ttd-score" data-t="score" hidden><span class="b">5</span><i>vs</i><span class="r">5</span></div><button type="button" data-t="menu" hidden>Hand</button></div>' +
+        '<div class="ta-ttd-home" data-t="home" hidden><div class="ta-ttd-logo">TORNIE <span>TRIAD</span></div><div class="ta-ttd-tag">Triple Triad, played with your Tornies</div><div class="ta-ttd-xp" data-t="hxp"></div><div class="ta-ttd-strip" data-t="hstrip"></div><div class="ta-ttd-mm" data-t="hmenu"></div></div>' +
         '<div class="ta-ttd-start" data-t="start">' +
+          '<div class="ta-ttd-row"><button type="button" data-t="tohome">‹ Menu</button></div>' +
           '<div class="ta-ttd-bar" data-t="bar"></div>' +
           '<h4>Rules</h4><div class="ta-ttd-opts" data-t="ruleopts">' + RULES.map(function (x) { return '<label class="ta-ttd-opt"><input type="checkbox" data-r="' + x[0] + '">' + x[1] + '</label>'; }).join('') + '</div>' +
           '<h4>Your hand</h4><div class="ta-ttd-deck" data-t="deck"></div>' +
@@ -4979,6 +4994,7 @@ requestAnimationFrame(frame);
         '<button type="button" data-b="log">📖 Card Log</button><button type="button" data-b="pvp">⚔️ Online</button><button type="button" data-b="lb" title="Leaderboards">🏆</button>' : '';
       q('bar').hidden = !on; q('real').hidden = !on;
       q('note').textContent = on ? '' : onlineReady() ? 'Connecting…' : 'Practice Games only. Turn on Online play in Settings to collect cards and play Real Games.';
+      if (view === 'home') homeDraw();
     };
     const deckCount = function (n) { return P.deck.filter(function (x) { return x === n; }).length; };
     const drawPick = function () {
@@ -5014,12 +5030,13 @@ requestAnimationFrame(frame);
 
     /* ---------- a game on the table ---------- */
     // G: { srv (server game) or local, you, board, hand: { b, r }, turn, result, R, names, ranks, real, kind, sp, ver, logN }
-    let G = null, L = null, busy = false, timers = [], polling = 0, view = 'start';
+    let G = null, L = null, busy = false, timers = [], polling = 0, view = 'home';
     const later = function (fn, ms) { const t = setTimeout(function () { timers = timers.filter(function (x) { return x !== t; }); fn(); }, ms); timers.push(t); };
     const wait = function (ms) { return new Promise(function (res) { later(res, ms); }); };
     const stopTimers = function () { timers.forEach(clearTimeout); timers = []; };
     const show = function (v) {
-      view = v; q('start').hidden = v !== 'start'; q('game').hidden = v === 'start'; q('score').hidden = v === 'start'; q('menu').hidden = v === 'start'; q('end').hidden = true;
+      const g = v !== 'start' && v !== 'home';
+      view = v; q('home').hidden = v !== 'home'; q('start').hidden = v !== 'start'; q('game').hidden = !g; q('score').hidden = !g; q('menu').hidden = !g; q('end').hidden = true;
     };
     const mine = function (own) { return own === G.you ? 'b' : 'r'; };   // you are always blue on your own screen
     const foe = function () { return G.you === 'b' ? 'r' : 'b'; };
@@ -5159,9 +5176,9 @@ requestAnimationFrame(frame);
       const pick = G.real && sp && sp.n === null && !sp.safe && sp.by === G.you, on = online(), tok = on ? ME.p.tokens : 0, B = function (e, t, cls) { return '<button type="button" data-e="' + e + '" class="' + (cls || '') + '">' + t + '</button>'; };
       let btns = '';
       if (pick) btns = '';
-      else if (G.kind === 'pvp') btns = B('rematch', 'Rematch ' + esc(them) + (G.real ? ' · Practice' : ''), 'ta-ttd-go') + B('lobby', '⚔️ Online games') + B('hand', 'Change hand');
-      else if (G.real) btns = B('again', tok ? 'Rematch · 🎟 1' : 'No tokens left', 'ta-ttd-real') + B('switch', 'Practice Game') + B('random', 'Random hand') + (on ? B('log', '📖 Card Log') : '') + B('hand', 'Change hand');
-      else btns = B('again', 'Rematch', 'ta-ttd-go') + (on ? B('switch', tok ? 'Real Game · 🎟 1' : 'No tokens left', 'ta-ttd-real') : '') + B('random', 'Random hand') + B('hand', 'Change hand');
+      else if (G.kind === 'pvp') btns = B('rematch', 'Rematch ' + esc(them) + (G.real ? ' · Practice' : ''), 'ta-ttd-go') + B('lobby', '⚔️ Online games') + B('hand', 'Change hand') + B('home', 'Main menu');
+      else if (G.real) btns = B('again', tok ? 'Rematch · 🎟 1' : 'No tokens left', 'ta-ttd-real') + B('switch', 'Practice Game') + B('random', 'Random hand') + (on ? B('log', '📖 Card Log') : '') + B('hand', 'Change hand') + B('home', 'Main menu');
+      else btns = B('again', 'Rematch', 'ta-ttd-go') + (on ? B('switch', tok ? 'Real Game · 🎟 1' : 'No tokens left', 'ta-ttd-real') : '') + B('random', 'Random hand') + B('hand', 'Change hand') + B('home', 'Main menu');
       q('endb').innerHTML = btns;
       [].forEach.call(q('endb').querySelectorAll('button'), function (b) { if (/No tokens/.test(b.textContent)) b.disabled = true; });
       later(function () { end.hidden = false; }, fresh === false ? 0 : 600);
@@ -5175,6 +5192,24 @@ requestAnimationFrame(frame);
       adopt(r.body.game); snd.get(); ending(false);
     });
     const toStart = function () { stopTimers(); polling++; G = null; busy = false; show('start'); drawPick(); };
+    // The main menu
+    const homeDraw = function () {
+      const on = online(), p = on ? ME.p : null, x = xp(), r = E.rankOf(x), nx = E.RANKS[r + 1];
+      const pct = nx ? Math.round((x - E.RANKS[r][1]) / (nx[1] - E.RANKS[r][1]) * 100) : 100;
+      q('hxp').innerHTML = 'Rank <b style="color:#fff">' + E.RANKS[r][0] + '</b> · ' + x + ' XP' + (nx ? ' · next: ' + nx[0] : '') + '<i><b style="width:' + pct + '%"></b></i>';
+      const kinds = on ? Object.keys(p.cards || {}).filter(function (n) { return p.cards[n] > 0; }).length : 0;
+      q('hstrip').innerHTML = on ? '<span>🎟 ' + p.tokens + ' tokens</span><span>📖 ' + kinds + ' cards collected</span><span>🎁 Day ' + p.day + (p.claimed ? '' : ' ready') + '</span>' : '<span>Practice mode</span><span>Online play adds a card collection and Real Games</span>';
+      const M = function (a, t, sub, cls, dis) { return '<button type="button" data-h="' + a + '"' + (cls ? ' class="' + cls + '"' : '') + (dis ? ' disabled' : '') + '><b>' + t + '</b><small>' + sub + '</small></button>'; };
+      q('hmenu').innerHTML =
+        M('play', 'Play the computer', on ? 'Pick your hand: a Real Game for cards, or a free Practice Game' : 'Pick your hand and play a Practice Game', 'main') +
+        M('pvp', '⚔️ Play online', on ? 'Invite a player or Quick match' : 'Turn on Online play in Settings', '', !on) +
+        M('log', '📖 Card Log', on ? 'Your collection and trade-ups' : 'Needs Online play', '', !on) +
+        M('cal', '🎁 Daily reward', on ? (p.claimed ? 'Claimed today · Day ' + p.day : 'Day ' + p.day + ' is ready to claim') : 'Needs Online play', on && !p.claimed ? 'ta-ttd-glow' : '', !on) +
+        M('lb', '🏆 Leaderboards', 'Most wins, streaks, collections and more') +
+        M('how', '❔ How to play', 'Cards, rules and ranks') +
+        M('rank', '⭐ Ranks', 'What each rank unlocks');
+    };
+    const toHome = function () { stopTimers(); polling++; G = null; busy = false; show('home'); homeDraw(); };
     // Is your hand still all yours? (after a Real Game you may have lost one of its cards)
     const handOk = function () { if (P.rules.random) return true; if (P.deck.length !== 5) return false; if (!online()) return true; const k = {}; return P.deck.every(function (n) { k[n] = (k[n] || 0) + 1; return (ME.p.cards[n] || 0) >= k[n]; }); };
     const again = async function (real, fresh) {
@@ -5191,6 +5226,7 @@ requestAnimationFrame(frame);
       else if (a === 'switch') again(!was.real, false);
       else if (a === 'random') again(was.real, true);
       else if (a === 'hand') toStart();
+      else if (a === 'home') toHome();
       else if (a === 'log') { toStart(); logView = 'all'; showLog(); }
       else if (a === 'lobby') { toStart(); showPvp(); }
       else if (a === 'rematch') {
@@ -5330,6 +5366,22 @@ requestAnimationFrame(frame);
       else if (s === 'stay') q('sheet').hidden = true;
     });
     const tierText = function (ts) { return (ts || []).map(function (t) { return ' · ' + TN[t] + ' complete +' + ECO.TIER_PRIZE[t] + ' 🎟'; }).join(''); };
+    q('tohome').addEventListener('click', function () { sfx.click(); toHome(); });
+    q('hmenu').addEventListener('click', function (e) {
+      const t = e.target.closest('[data-h]'); if (!t || t.disabled) return; sfx.click();
+      const h = t.dataset.h;
+      if (h === 'play') toStart();
+      else if (h === 'pvp') showPvp();
+      else if (h === 'log') { logView = 'all'; showLog(); }
+      else if (h === 'cal') showCal();
+      else if (h === 'lb') { lbTab = 'global'; lbGame = 'triad'; lbBoard = 'triad:wins'; openApp('scores'); }
+      else if (h === 'rank') q('rank').click();
+      else if (h === 'how') sheet('msg', 'How to play', 'Own the most cards when the board is full.',
+        '<p>Each card has four numbers: top, right, bottom and left (A is 10). Take turns placing one of your five cards on the 3×3 board.</p>' +
+        '<p>When your card touches an opponent\'s card, the touching numbers are compared. If yours is higher, their card flips to your colour.</p>' +
+        '<p><b>Same:</b> two or more sides equal at once flip those cards. <b>Plus:</b> two or more sides that add up to the same total flip. <b>Combo:</b> cards flipped by Same or Plus can flip more. <b>Same Wall:</b> the board edge counts as A. <b>Sudden Death:</b> a draw plays again with the cards you own. <b>Random:</b> your hand is dealt for you. <b>Open:</b> both hands are shown.</p>' +
+        '<p>A Real Game (Online play) costs a token: the winner takes one of the loser\'s cards, face down. Practice Games are free.</p>');
+    });
     q('bar').addEventListener('click', function (e) {
       const t = e.target.closest('[data-b]'); if (!t) return; sfx.click();
       const b = t.dataset.b;
@@ -5359,7 +5411,7 @@ requestAnimationFrame(frame);
 
     games.triad = {
       enter: function () {
-        if (!G) toStart(); else { draw(); if (G.result) ending(false); }
+        if (!G) { if (view === 'start') drawPick(); else toHome(); } else { draw(); if (G.result) ending(false); }
         clearInterval(tickT); tickT = setInterval(clockTick, 1000);
         if (G && G.local && L.S.turn === 'r' && !L.S.result) later(localAi, 600);
         if (G && !G.local) { refresh(); if (G.kind === 'pvp') poll(); }

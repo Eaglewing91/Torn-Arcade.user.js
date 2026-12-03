@@ -8,6 +8,11 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.66.0 — 2026-12-03
+### Added
+- **Tornie Triad main menu:** a title screen with your rank and XP, tokens, cards collected and daily reward, and big buttons for Play the computer, Play online, Card Log, Daily reward, Leaderboards, How to play and Ranks. The hand picker has a Menu button back to it.
+- **Main menu** button after every Tornie Triad match.
+
 ## 2.65.0 — 2026-12-03
 ### Added
 - **Play everything with the D-pad.** In Chess, Tornie Triad, Territories, Leaderboards and the Art Pack pages a green box moves to the nearest thing you can press, and A presses it, like a tap. Chess moves, Triad cards and Territories builds all work from the buttons.
