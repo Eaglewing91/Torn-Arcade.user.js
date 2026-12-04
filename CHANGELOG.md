@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.67.1 — 2026-12-04
+### Changed
+- **Rotfall: permanent Double Coins is gone from the serum shop.** It made coins too easy. Anyone who bought it gets their 40 serum back, with a note the next time Rotfall opens. The one-run Double Coins boost (8 serum) is unchanged.
+
 ## 2.67.0 — 2026-12-04
 ### Added
 - **Rotfall long-term awards:** six award tracks with Bronze, Silver, Gold and Platinum medals, paying 5, 10, 15 and 25 serum:

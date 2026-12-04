@@ -323,6 +323,8 @@ const fmt=t=>{t=Math.max(0,t|0);return (t/60|0)+':'+String(t%60).padStart(2,'0')
 const KEY='rotfall.v1';
 const save={coins:0,up:{},chars:{rookie:1},char:'rookie',skins:{amber:1},skin:'amber',best:0,kills:0,runs:0,wins:0,daily:'',sound:1,serum:0,dbl:0,prog:{},endless:{},sel:null,tip:0,owned:{},receipts:[],music:1,vs:1,vm:1,shake:1,vib:1,low:0,ach:{},bossK:0,evos:0,evoRun:0,maxLv:0,dailies:0};
 try{const s=window.RF&&window.RF.save;if(s&&typeof s==='object')Object.assign(save,s);}catch(e){}
+// Permanent Double Coins was taken out of the shop (2.67.1): anyone who bought it gets their 40 serum back.
+if(save.dbl){save.dbl=0;save.serum+=40;save.dblRefund=1;}
 
 function store(){try{parent.postMessage({rf:'save',data:JSON.stringify(save)},'*');}catch(e){}}
 
@@ -858,7 +860,7 @@ function recalc(){
   P.dmgM=(TRL()>=2?1.1:1)*(1+(u.dmg||0)*.04)*(1+(p.hollow||0)*.1)*(ch==='torch'||ch==='sarge'?1.1:1)*(d&&d.id==='glass'?2:1);
   P.spd=150*(1+(u.spd||0)*.025)*(1+(p.boots||0)*.08)*(ch==='ghost'?1.15:1);
   P.magR=72*(1+(u.mag||0)*.08)*(1+(p.magnet||0)*.3)*(ch==='ghost'?1.4:1);
-  P.coinM=(1+(u.coin||0)*.06)*(1+(p.luck||0)*.2)*(d&&d.id==='swarm'?2:1)*(save.dbl?2:1);
+  P.coinM=(1+(u.coin||0)*.06)*(1+(p.luck||0)*.2)*(d&&d.id==='swarm'?2:1)
   P.xpM=1+(u.xp||0)*.04;
   P.cdM=Math.pow(.92,p.adren||0)*(ch==='sparks'?.9:1)/(1+(u.cd||0)*.03);P.armM=1-(u.arm||0)*.04;
   P.regen=(p.bandage||0)*.4+(u.regen||0)*.15;
@@ -1211,6 +1213,7 @@ function openLoyal(){$('menu').classList.add('hide');const L=loyRoll(),box=$('lo
   $('loyclaim').disabled=!!L.claimed;$('loyclaim').textContent=L.claimed?'COME BACK TOMORROW':'CLAIM DAY '+L.day;$('loyal').classList.remove('hide');}
 function showMenu(){
   ['over','shop','pause','levelup','stages','codex','settings','achv','revive'].forEach(s=>$(s).classList.add('hide'));$('hud').classList.add('hide');$('stg').classList.add('hide');$('menu').classList.remove('hide');
+  if(save.dblRefund===1){save.dblRefund=2;store();toast('DOUBLE COINS','Taken out of the shop. Your 40 serum is back');}
   $('mbest').textContent=fmt(save.best);$('mcoins').textContent=Math.floor(save.coins);$('mserum').textContent=save.serum;
   const d=todays(),done=save.daily===String(dayNum());$('dailyt').textContent=d.name+(done?' · done today':' · 400 coins');
   const L=loyRoll();$('loyt').textContent='Day '+L.day+(L.claimed?' · claimed':' · ready');$('loyb').classList.toggle('glow',!L.claimed);
@@ -1245,9 +1248,9 @@ function renderShop(){
       row(sw,tr.name,'A glowing trail behind your survivor',null,on?buyBtn('ON','sel',()=>{save.trail='';store();sfx('ui');renderShop();}):own?buyBtn('USE','own',()=>{save.trail=tr.id;store();sfx('ui');renderShop();})
         :price(tr.prem,true,()=>{save.trails[tr.id]=1;save.trail=tr.id;}),true);}}
   else{
-    const sw=swapToday();note('Serum comes from the loyalty calendar and the Daily Challenge leaderboard. You can also swap coins for it: '+SWAP_COST.toLocaleString('en-GB')+' coins each, up to '+SWAP_MAX+' a day.');
+    const sw=swapToday();note('Serum comes from the loyalty calendar, the Daily Challenge leaderboard and awards. You can also swap coins for it: '+SWAP_COST.toLocaleString('en-GB')+' coins each, up to '+SWAP_MAX+' a day.');
     row(icon('serum'),'Swap coins for serum','1 serum for '+SWAP_COST.toLocaleString('en-GB')+' coins. '+(SWAP_MAX-sw)+' of '+SWAP_MAX+' left today',null,sw>=SWAP_MAX?buyBtn('DONE','own',()=>{}):buyBtn(SWAP_COST.toLocaleString('en-GB'),save.coins>=SWAP_COST?'':'no',()=>{if(save.coins<SWAP_COST||swapToday()>=SWAP_MAX){sfx('no');return;}save.coins-=SWAP_COST;save.serum++;save.swap={d:dayNum(),n:swapToday()+1};store();sfx('buy');renderShop();}),true);
-    row(icon('luck'),'Double Coins','Every coin counts twice, for good',null,save.dbl?buyBtn('OWNED','sel',()=>{}):price(40,true,()=>{save.dbl=1;}),true);
+    
   }
 
 }
