@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.66.2
+// @version      2.66.3
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -368,15 +368,39 @@
   function TA_MAIN() {
 
   /* ================= Storage (Tampermonkey storage) ================= */
+  /* Saved data. Game saves live under their own names ('arcade.pocket', 'arcade.rotfall'...) and the small things share
+     'arcade'. Every write re-reads what is stored and changes only that one entry, so a second Torn tab (or a Torn PDA
+     tab left open in the background) can never write its older copy over a save made in another tab. */
   const store = (function () {
-    let data = {};
-    try { data = GM_getValue('arcade', {}) || {}; } catch (e) {}
+    const OWN = { pocket: 1, rotfall: 1, territories: 1, chess: 1, triad: 1, fdefence: 1, eggdash: 1, bogies: 1, best: 1, cloud: 1, online: 1 };
+    const rd = function (key, d) {
+      try { let v = GM_getValue(key, d); if (typeof v === 'string' && /^[[{]/.test(v)) { try { v = JSON.parse(v); } catch (e) {} } return v === undefined ? d : v; } catch (e) { return d; }
+    };
+    const wr = function (key, v) { try { GM_setValue(key, v); return true; } catch (e) { return false; } };
+    let data = rd('arcade', {}); if (!data || typeof data !== 'object') data = {};
     if (data.muted === undefined) {                    // carry over the old mute setting
       try { const old = localStorage.getItem('ta-arcade-muted'); if (old !== null) data.muted = JSON.parse(old); } catch (e) {}
     }
+    const own = {};
+    Object.keys(OWN).forEach(function (k) { const v = rd('arcade.' + k, undefined); if (v !== undefined) own[k] = v; });
+    const main = function (k, v, del) {
+      let cur = rd('arcade', {}); if (!cur || typeof cur !== 'object') cur = {};
+      if (del) delete cur[k]; else cur[k] = v;
+      data = cur; wr('arcade', cur);
+    };
     return {
-      get: function (k, d) { return data[k] === undefined ? d : data[k]; },
-      set: function (k, v) { data[k] = v; try { GM_setValue('arcade', data); } catch (e) {} if (storeHook) storeHook(k); }
+      get: function (k, d) {
+        if (OWN[k] && k in own) return own[k] === undefined ? d : own[k];
+        return data[k] === undefined ? d : data[k];
+      },
+      set: function (k, v) {
+        if (OWN[k]) {
+          own[k] = v;
+          if (wr('arcade.' + k, v) && k in data) main(k, null, true);   // moved out of the shared entry
+        } else main(k, v);
+        if (k === 'pocket' && !v) try { localStorage.removeItem('ta-pocket-copy'); } catch (e) {}
+        if (storeHook) storeHook(k);
+      }
     };
   })();
   let storeHook = null;   // set by Cloud saves: notes which game's save just changed
@@ -688,7 +712,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1, scores: 1, artT: 1, artC: 1, artR: 1, dev: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.66.2';
+  const VERSION = '2.66.3';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -17339,11 +17363,17 @@ requestAnimationFrame(frame);
     if (!G) return;
     if (W.map) { G.map = W.map.id; G.x = W.p.moving ? W.p.tx : W.p.x; G.y = W.p.moving ? W.p.ty : W.p.y; G.dir = W.p.dir; }
     // While in the Battle Tower the team is level-50 copies; the save always keeps the real team.
-    try { const snap = JSON.parse(JSON.stringify(G)); if (snap.towerReal) { snap.party = snap.towerReal; delete snap.towerReal; } store.set('pocket', snap); } catch (e) {}
+    try { const snap = JSON.parse(JSON.stringify(G)); if (snap.towerReal) { snap.party = snap.towerReal; delete snap.towerReal; } store.set('pocket', snap); try { localStorage.setItem('ta-pocket-copy', JSON.stringify(snap)); } catch (e) {} } catch (e) {}
     refreshNav();
     try { if (bestHook) bestHook(); } catch (e) {}   // Online play: changed Tornies numbers go to the global leaderboards
   }
-  function loadSave() { const d = store.get('pocket', null); return d && d.v ? repairSave(d) : null; }
+  function loadSave() {
+    let d = store.get('pocket', null);
+    if (!(d && d.v)) {   // the main save is missing: use the copy kept in the browser, if there is one
+      try { const c = JSON.parse(localStorage.getItem('ta-pocket-copy') || 'null'); if (c && c.v) { d = c; store.set('pocket', c); } } catch (e) {}
+    }
+    return d && d.v ? repairSave(d) : null;
+  }
   function fmtTime(s) { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h + ':' + (m < 10 ? '0' : '') + m; }
 
   /* ---------- Full-screen menus ---------- */

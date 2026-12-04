@@ -8,6 +8,12 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.66.3 — 2026-12-04
+### Fixed
+- **Saves could be lost with Torn open in more than one tab** (including Torn PDA tabs left open in the background). Each tab kept its own copy of everything Torn Arcade stores and wrote the whole copy back on any change, so an older tab could write over a Tornies save made in another. Game saves now have their own storage, and every change re-reads what's stored and updates only that one thing.
+- **Tornies keeps a second copy of your save** in the browser and uses it if the main save is ever missing.
+- Saved data stored as text (as some userscript apps do) is read correctly.
+
 ## 2.66.2 — 2026-12-03
 ### Changed
 - **Better loyalty calendars** in Tornie Triad (Daily reward) and Rotfall: a "Day 7 of 30" header with a progress bar and the next big reward, a large Claim button at the top showing what you get, today's day glowing, ticks on the days you've claimed, and the card and serum days picked out in their own colours.
