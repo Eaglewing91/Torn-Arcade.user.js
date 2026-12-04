@@ -8,6 +8,19 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.67.0 — 2026-12-04
+### Added
+- **Rotfall long-term awards:** six award tracks with Bronze, Silver, Gold and Platinum medals, paying 5, 10, 15 and 25 serum:
+  - Body Count (50k, 150k, 500k, 1M kills)
+  - Survivor (5, 20, 50, 100 hours survived)
+  - Boss Hunter (50, 150, 400, 1,000 bosses)
+  - Daily Grinder (15, 50, 150, 365 Daily Challenges)
+  - Long Haul (Endless runs of 20, 30, 45, 60 minutes)
+  - Veteran (100, 300, 750, 2,000 runs)
+- **Seven new challenge awards, 10 serum each:** Armory (evolve every weapon), Nightmare City (all 6 stages on Nightmare), Every Face (a Hard clear with every character), Untouchable (clear a stage without a hit), Pacifist Start (last 3:00 with only your starting weapon), Loyal (finish the loyalty calendar 3 times) and Podium (top 3 in a Daily Challenge, online).
+- The Awards page shows each track on one line with the medal you've reached, a progress bar and the next reward.
+- Kills, bosses, Daily Challenges, Endless times and runs you've already played count straight away. Total time survived starts counting from this update.
+
 ## 2.66.4 — 2026-12-04
 ### Changed
 - **Tornies saves more often:** on every new map, after every battle (win, catch or run away), and every 30 seconds while you walk around, as well as when you leave the game, close the page or switch away.
