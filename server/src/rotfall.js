@@ -6,7 +6,8 @@
 // - impossible results are refused (too many kills for the time, a Nightmare clear shorter than a full stage).
 // Four boards, written only here (scores sent from phones are refused): rotfall:daily (today's Daily Challenge:
 // time survived, then kills), rotfall:endless (longest Endless run), rotfall:kills (most kills in one run) and
-// rotfall:nightmare (stages cleared on Nightmare, up to 6).
+// rotfall:nightmare (stages cleared on Nightmare, up to 6), plus two running totals from every checked run:
+// rotfall:totalkills and rotfall:totalbosses.
 // When a new Torn day starts, the top 10 of yesterday's Daily Challenge win a prize (1st: 5 serum, 2nd and 3rd:
 // 3 serum, 4th to 10th: 1,000 coins), collected by the phone the next time Rotfall opens (GET /v1/rotfall/prizes).
 'use strict';
@@ -59,6 +60,9 @@ function rollover() {
 async function best(acc, board, value) {
   await db.q('INSERT INTO scores (account_id, board, value) VALUES ($1, $2, $3) ON CONFLICT (account_id, board) DO UPDATE SET value = GREATEST(scores.value, EXCLUDED.value), updated_at = CASE WHEN EXCLUDED.value > scores.value THEN now() ELSE scores.updated_at END', [acc, board, value]);
 }
+async function add(acc, board, value) {
+  await db.q('INSERT INTO scores (account_id, board, value) VALUES ($1, $2, $3) ON CONFLICT (account_id, board) DO UPDATE SET value = scores.value + EXCLUDED.value, updated_at = now()', [acc, board, value]);
+}
 async function migrate() { await db.q(SCHEMA); }
 let timer = null;
 function start() {
@@ -96,9 +100,11 @@ async function route(req, res, url, c) {
     if (!Number.isInteger(t) || !Number.isInteger(kills) || t < 0 || t > MAX_T || kills < 0) return c.fail(res, 400, 'bad_run', 'That result isn\'t valid.');
     if (elapsed < t * 0.95 - 3) return c.fail(res, 400, 'too_fast', 'That run ended sooner than it says it lasted.');
     if (kills > 30 * t + 200) return c.fail(res, 400, 'too_many', 'That many kills isn\'t possible in that time.');
+    const bosses = Math.max(0, Math.min(Math.floor(t / 60) + 4, Number(b.bosses) | 0));   // a boss at most about once a minute
     const win = !!b.win && t >= 590 && !k.endless;
     await rollover();
-    if (kills > 0) await best(me.id, 'rotfall:kills', kills);
+    if (kills > 0) { await best(me.id, 'rotfall:kills', kills); await add(me.id, 'rotfall:totalkills', kills); }
+    if (bosses > 0) await add(me.id, 'rotfall:totalbosses', bosses);
     if (k.endless && t > 0) await best(me.id, 'rotfall:endless', t);
     if (k.daily && k.day === today() && t > 0) await best(me.id, 'rotfall:daily', t * 10000 + Math.min(kills, 9999));
     let nightmare = null;
@@ -121,4 +127,4 @@ async function route(req, res, url, c) {
   return c.fail(res, 404, 'not_found', 'Not found.');
 }
 function forget(acc) { tickets.forEach(function (k, id) { if (k.acc === acc) tickets.delete(id); }); }
-module.exports = { migrate: migrate, start: start, route: route, forget: forget, rollover: rollover, _tickets: tickets, BOARDS: ['daily', 'endless', 'kills', 'nightmare'] };
+module.exports = { migrate: migrate, start: start, route: route, forget: forget, rollover: rollover, _tickets: tickets, BOARDS: ['daily', 'endless', 'kills', 'nightmare', 'totalkills', 'totalbosses'] };

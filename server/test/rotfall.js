@@ -39,6 +39,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     r = await call('POST', '/v1/rotfall/end', { ticket: tk, t: 180, kills: 600, level: 25, win: true }, A); check('Endless run', r.status === 200);
     r = await call('GET', '/v1/leaderboard/rotfall:endless', null, A); check('Endless board (time survived)', r.body.players[0].value === 180 && r.body.me.rank === 1, r.body);
     r = await call('GET', '/v1/leaderboard/rotfall:kills', null, A); check('Most Kills keeps the best', r.body.players[0].value === 600);
+    r = await call('GET', '/v1/leaderboard/rotfall:totalkills', null, A); check('Total Kills adds every run', r.body.players[0].value === 950, r.body);
+    r = await call('POST', '/v1/rotfall/start', { si: 0, tier: 0 }, A); tk = r.body.ticket; await sleep(2200);
+    r = await call('POST', '/v1/rotfall/end', { ticket: tk, t: 120, kills: 100, bosses: 50, level: 10, win: false }, A); check('a run with bosses', r.status === 200);
+    r = await call('GET', '/v1/leaderboard/rotfall:totalbosses', null, A); check('Total Boss Kills is capped to what the time allows (2 min = 6)', r.body.players[0].value === 6, r.body);
     // a Nightmare clear needs a full stage
     r = await call('POST', '/v1/rotfall/start', { si: 3, tier: 2 }, A); tk = r.body.ticket; await sleep(10200);   // = 10 min 12 s
     r = await call('POST', '/v1/rotfall/end', { ticket: tk, t: 605, kills: 2500, level: 40, win: true }, A); check('Nightmare clear', r.status === 200 && r.body.nightmare === 1, r.body);

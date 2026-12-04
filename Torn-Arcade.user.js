@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.67.1
+// @version      2.68.0
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -712,7 +712,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1, scores: 1, artT: 1, artC: 1, artR: 1, dev: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.67.1';
+  const VERSION = '2.68.0';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -2706,7 +2706,7 @@
     { id: 'defence', boards: [['defence:total', 'Total score'], ['defence:wave', 'Highest wave']] },
     { id: 'eggdash', boards: [['eggdash:endless', 'Best score']] },
     { id: 'flappy', boards: [['flappy:hard', 'Best score']] },
-    { id: 'rotfall', boards: [['rotfall:daily', 'Daily Challenge'], ['rotfall:endless', 'Endless'], ['rotfall:kills', 'Most Kills'], ['rotfall:nightmare', 'Nightmare Clears']] },   // made by the server from checked runs
+    { id: 'rotfall', boards: [['rotfall:daily', 'Daily Challenge'], ['rotfall:endless', 'Endless'], ['rotfall:kills', 'Most Kills'], ['rotfall:totalkills', 'Total Kills'], ['rotfall:totalbosses', 'Total Boss Kills'], ['rotfall:nightmare', 'Nightmare Clears']] },   // made by the server from checked runs
     { id: 'triad', boards: [['triad:wins', 'Most Wins'], ['triad', 'Top Duelists'], ['triad:week', 'This Week'], ['triad:streak', 'Win Streak'], ['triad:log', 'Card Log'], ['triad:cards', 'Most Cards'], ['triad:myth', 'Mythicals'], ['triad:ur', 'Ultra Rares'], ['triad:xp', 'Top Rank'], ['triad:perfect', 'Perfect Games'], ['triad:combo', 'Combo Kings'], ['triad:loyal', 'Most Loyal']] }   // all made by the server from the games it ran
   ];
   const lbCache = {};
@@ -2714,7 +2714,7 @@
   function lbFmt(board, v) {
     if (v === null || v === undefined) return '–';
     if (board.indexOf('bombs:') === 0) return v + 's';
-    if (board === 'defence:total' || board === 'defence:run') return Number(v).toLocaleString('en-GB');
+    if (board === 'defence:total' || board === 'defence:run' || board === 'rotfall:totalkills' || board === 'rotfall:totalbosses' || board === 'rotfall:kills') return Number(v).toLocaleString('en-GB');
     if (board === 'defence:wave' && v > 30) return '30 + ' + (v - 30) + ' OT';
     if (board.indexOf('defence:') === 0) return 'Wave ' + v;
     if (board === 'tornies:caught') return v + '/179';
@@ -3987,7 +3987,7 @@ function start(daily){
   if(!daily&&!stOpen(sel.si)){sel.si=0;sel.tier=0;sel.endless=false;}
   const si=daily?0:sel.si,tier=daily||sel.endless?0:sel.tier,st=STAGES[si],tr=TIERS[tier];
   Object.assign(G,{state:'play',t:0,kills:0,coins:0,shake:0,daily:daily?todays():null,bossIdx:0,nextHorde:st.horde,spawnAcc:0,pending:0,revived:false,muzzle:0,dailyPaid:false,hurt:0,bossAlive:0,warned:false,won:false,serum:0,
-    stage:st,si,tier,endless:!daily&&!!sel.endless,hpMul:st.hp*tr.hp,rateMul:st.rate*tr.rate,dmgMul:tr.dmg*(1+si*.05),toxT:0,grT:2,hbT:0,thT:rnd(8,20),flash:0,slow:0,gemN:0,gemT:-9,tut:-1,fb:null,evoN:0,hitN:0,rerolls:save.up.reroll||0});
+    stage:st,si,tier,endless:!daily&&!!sel.endless,hpMul:st.hp*tr.hp,rateMul:st.rate*tr.rate,dmgMul:tr.dmg*(1+si*.05),toxT:0,grT:2,hbT:0,thT:rnd(8,20),flash:0,slow:0,gemN:0,gemT:-9,tut:-1,fb:null,evoN:0,hitN:0,bossN:0,rerolls:save.up.reroll||0});
   $('bossrow').classList.add('hide');
   TILE=tile(st.base);chunks.clear();buildFinal(st,si);buildPlayer();
   Object.assign(P,{x:0,y:0,face:0,mdir:0,anim:0,inv:1,level:1,xp:0,xpNext:5,weapons:[],pass:{}});
@@ -4074,7 +4074,7 @@ function killZ(z){
   const r=Math.random(),mc=.04+.008*(G.stage.med||1);if(r<.04)drop('coin',z.x,z.y,G.t>360?2:1);else if(r<mc)drop('med',z.x,z.y);else if(r<mc+.004)drop('mag',z.x,z.y);
   if(z.t==='bloater'){boom(z.x,z.y,78,'tox');
     if(Math.hypot(P.x-z.x,P.y-z.y)<78+P.r)hurt(14);}
-  if(z.boss){const sg=0;save.bossK=(save.bossK||0)+1;if(sg){G.serum+=sg;dnum(z.x,z.y-z.r-24,'+'+sg+' serum','#6fd6ff');}G.bossAlive--;boom(z.x,z.y,220,'fire');shake(16);G.slow=.5;
+  if(z.boss){const sg=0;save.bossK=(save.bossK||0)+1;G.bossN=(G.bossN||0)+1;if(sg){G.serum+=sg;dnum(z.x,z.y-z.r-24,'+'+sg+' serum','#6fd6ff');}G.bossAlive--;boom(z.x,z.y,220,'fire');shake(16);G.slow=.5;
     for(let i=0;i<6;i++)drop('coin',z.x+rnd(-40,40),z.y+rnd(-40,40),2+G.bossIdx);drop('med',z.x,z.y);drop('mag',z.x+20,z.y);
     if(z.final){G.won=true;}else banner('IT IS DOWN','Grab the loot');}
 }
@@ -4292,7 +4292,7 @@ function endRun(win){
     else if(wasBest>0&&wasBest-G.t>0&&wasBest-G.t<=20)near='Only '+Math.ceil(wasBest-G.t)+' seconds short of your best.';
     else if(G.t>wasBest&&G.t>20)near='New best time.';}
   if(!near&&save.runs===1)near='Spend your coins in the shop to start stronger.';
-  try{parent.postMessage({rf:'end',run:{t:Math.floor(G.t),kills:G.kills,level:P.level,win:!!win,daily:!!G.daily,endless:!!G.endless,si:G.si,tier:G.tier}},'*');}catch(e){}
+  try{parent.postMessage({rf:'end',run:{t:Math.floor(G.t),kills:G.kills,bosses:G.bossN||0,level:P.level,win:!!win,daily:!!G.daily,endless:!!G.endless,si:G.si,tier:G.tier}},'*');}catch(e){}
   $('near').textContent=near;
   $('nextb').classList.toggle('hide',!(win&&!G.daily&&G.si<STAGES.length-1));updNext();
   G.earned=earned;$('adb').classList.add('hide');
@@ -4705,7 +4705,7 @@ requestAnimationFrame(frame);
         const run = m.run;
         if (run.kills > 0) record('rotfall:kills', run.kills | 0);
         if (run.endless && run.t > 0) record('rotfall:endless', run.t | 0);
-        if (ticket && verified()) { const t = ticket; ticket = null; onlReq('POST', '/v1/rotfall/end', { ticket: t, t: run.t | 0, kills: run.kills | 0, level: run.level | 0, win: !!run.win }); }
+        if (ticket && verified()) { const t = ticket; ticket = null; onlReq('POST', '/v1/rotfall/end', { ticket: t, t: run.t | 0, kills: run.kills | 0, bosses: run.bosses | 0, level: run.level | 0, win: !!run.win }); }
       }
     } };
     games.rotfall = {

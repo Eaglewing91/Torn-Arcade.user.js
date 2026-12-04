@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.68.0 — 2026-12-04 (server)
+### Added
+- **Two new Rotfall leaderboards:** Total Kills and Total Boss Kills. They add up every checked online run (Online play and a verified Torn ID), so they start from zero today. Boss kills in a run are capped to what that run's time allows.
+
 ## 2.67.1 — 2026-12-04
 ### Changed
 - **Rotfall: permanent Double Coins is gone from the serum shop.** It made coins too easy. Anyone who bought it gets their 40 serum back, with a note the next time Rotfall opens. The one-run Double Coins boost (8 serum) is unchanged.

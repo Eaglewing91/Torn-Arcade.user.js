@@ -872,7 +872,7 @@ function start(daily){
   if(!daily&&!stOpen(sel.si)){sel.si=0;sel.tier=0;sel.endless=false;}
   const si=daily?0:sel.si,tier=daily||sel.endless?0:sel.tier,st=STAGES[si],tr=TIERS[tier];
   Object.assign(G,{state:'play',t:0,kills:0,coins:0,shake:0,daily:daily?todays():null,bossIdx:0,nextHorde:st.horde,spawnAcc:0,pending:0,revived:false,muzzle:0,dailyPaid:false,hurt:0,bossAlive:0,warned:false,won:false,serum:0,
-    stage:st,si,tier,endless:!daily&&!!sel.endless,hpMul:st.hp*tr.hp,rateMul:st.rate*tr.rate,dmgMul:tr.dmg*(1+si*.05),toxT:0,grT:2,hbT:0,thT:rnd(8,20),flash:0,slow:0,gemN:0,gemT:-9,tut:-1,fb:null,evoN:0,hitN:0,rerolls:save.up.reroll||0});
+    stage:st,si,tier,endless:!daily&&!!sel.endless,hpMul:st.hp*tr.hp,rateMul:st.rate*tr.rate,dmgMul:tr.dmg*(1+si*.05),toxT:0,grT:2,hbT:0,thT:rnd(8,20),flash:0,slow:0,gemN:0,gemT:-9,tut:-1,fb:null,evoN:0,hitN:0,bossN:0,rerolls:save.up.reroll||0});
   $('bossrow').classList.add('hide');
   TILE=tile(st.base);chunks.clear();buildFinal(st,si);buildPlayer();
   Object.assign(P,{x:0,y:0,face:0,mdir:0,anim:0,inv:1,level:1,xp:0,xpNext:5,weapons:[],pass:{}});
@@ -959,7 +959,7 @@ function killZ(z){
   const r=Math.random(),mc=.04+.008*(G.stage.med||1);if(r<.04)drop('coin',z.x,z.y,G.t>360?2:1);else if(r<mc)drop('med',z.x,z.y);else if(r<mc+.004)drop('mag',z.x,z.y);
   if(z.t==='bloater'){boom(z.x,z.y,78,'tox');
     if(Math.hypot(P.x-z.x,P.y-z.y)<78+P.r)hurt(14);}
-  if(z.boss){const sg=0;save.bossK=(save.bossK||0)+1;if(sg){G.serum+=sg;dnum(z.x,z.y-z.r-24,'+'+sg+' serum','#6fd6ff');}G.bossAlive--;boom(z.x,z.y,220,'fire');shake(16);G.slow=.5;
+  if(z.boss){const sg=0;save.bossK=(save.bossK||0)+1;G.bossN=(G.bossN||0)+1;if(sg){G.serum+=sg;dnum(z.x,z.y-z.r-24,'+'+sg+' serum','#6fd6ff');}G.bossAlive--;boom(z.x,z.y,220,'fire');shake(16);G.slow=.5;
     for(let i=0;i<6;i++)drop('coin',z.x+rnd(-40,40),z.y+rnd(-40,40),2+G.bossIdx);drop('med',z.x,z.y);drop('mag',z.x+20,z.y);
     if(z.final){G.won=true;}else banner('IT IS DOWN','Grab the loot');}
 }
@@ -1177,7 +1177,7 @@ function endRun(win){
     else if(wasBest>0&&wasBest-G.t>0&&wasBest-G.t<=20)near='Only '+Math.ceil(wasBest-G.t)+' seconds short of your best.';
     else if(G.t>wasBest&&G.t>20)near='New best time.';}
   if(!near&&save.runs===1)near='Spend your coins in the shop to start stronger.';
-  try{parent.postMessage({rf:'end',run:{t:Math.floor(G.t),kills:G.kills,level:P.level,win:!!win,daily:!!G.daily,endless:!!G.endless,si:G.si,tier:G.tier}},'*');}catch(e){}
+  try{parent.postMessage({rf:'end',run:{t:Math.floor(G.t),kills:G.kills,bosses:G.bossN||0,level:P.level,win:!!win,daily:!!G.daily,endless:!!G.endless,si:G.si,tier:G.tier}},'*');}catch(e){}
   $('near').textContent=near;
   $('nextb').classList.toggle('hide',!(win&&!G.daily&&G.si<STAGES.length-1));updNext();
   G.earned=earned;$('adb').classList.add('hide');
