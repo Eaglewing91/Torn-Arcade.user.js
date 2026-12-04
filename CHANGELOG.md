@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.66.4 — 2026-12-04
+### Changed
+- **Tornies saves more often:** on every new map, after every battle (win, catch or run away), and every 30 seconds while you walk around, as well as when you leave the game, close the page or switch away.
+
 ## 2.66.3 — 2026-12-04
 ### Fixed
 - **Saves could be lost with Torn open in more than one tab** (including Torn PDA tabs left open in the background). Each tab kept its own copy of everything Torn Arcade stores and wrote the whole copy back on any change, so an older tab could write over a Tornies save made in another. Game saves now have their own storage, and every change re-reads what's stored and updates only that one thing.

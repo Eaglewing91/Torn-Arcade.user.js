@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.66.3
+// @version      2.66.4
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -712,7 +712,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1, scores: 1, artT: 1, artC: 1, artR: 1, dev: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.66.3';
+  const VERSION = '2.66.4';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -18155,6 +18155,7 @@ requestAnimationFrame(frame);
     runScript(async function () {
       tone(door ? 520 : 400, 0.06, 'square', 0.03, door ? 300 : 260);
       await fadeOut(0.2); loadMap(to, x, y, dir); await fadeIn(0.2);
+      saveGame();   // saved on every new map
     });
   }
   function updatePlayer(dt) {
@@ -19651,7 +19652,13 @@ requestAnimationFrame(frame);
     },
     draw: function () { if (B) drawBattle(); }
   };
+  // Every battle that doesn't end in a blackout is saved straight away (a blackout saves after the heal).
   async function battle(o) {
+    const r = await battleRun(o);
+    if (r !== 'lose' && G) { try { saveGame(); } catch (e) {} }
+    return r;
+  }
+  async function battleRun(o) {
     B = {
       wild: !!o.wild, o: o, tr: o.trainer, eParty: o.wild ? [o.wild] : o.party, ei: 0, e: null, p: null, part: [], escapes: 0, evo: [], msg: null, lastAct: 0, lastMove: 0,
       bg: (W.map && W.map.bg) || 'grass',
@@ -19967,6 +19974,7 @@ requestAnimationFrame(frame);
   // Save when the page is closed or hidden, as long as nothing is mid-way (battle, dialog).
   function safeSave() { if (G && scene === worldScene && !W.busy && !modals.length) saveGame(); }
   window.addEventListener('pagehide', safeSave);
+  setInterval(function () { if (active) safeSave(); }, 30000);   // and every 30 seconds while you walk around
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { safeSave(); return; }
     // The arcade stops the current game when the tab is hidden; restart the Tornies loop when it comes back.
