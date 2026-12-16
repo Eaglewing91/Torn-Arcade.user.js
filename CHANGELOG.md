@@ -8,6 +8,10 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.69.1 — 2026-12-16
+### Fixed
+- **Angry Bogies level 16 stayed locked** for players who had already finished level 15. It now opens as soon as the game loads.
+
 ## 2.69.0 — 2026-12-16
 ### Added
 - **Ten new Angry Bogies levels (16 to 25):** Eastside Blocks, Rail Yard, Frostbite Lodge, City Hall Steps, The Chop Shop, Cemetery Gates, Pharma Labs, Container Port, Golden Jackpot and The Penthouse. They carry on the same difficulty curve as levels 1 to 15: each hideout is a little wider and tougher than the last, with more thugs and one or two Bogies to spare. Bosses wait on levels 20, 24 and 25.

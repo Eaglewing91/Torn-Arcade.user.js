@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.69.0
+// @version      2.69.1
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -712,7 +712,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1, scores: 1, artT: 1, artC: 1, artR: 1, dev: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.69.0';
+  const VERSION = '2.69.1';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -20709,6 +20709,10 @@ requestAnimationFrame(frame);
       } }
     ];
 
+    // A save from before new levels were added stops at the old last level: if that level has been cleared, open the next one.
+    function openNext() { while (save.open < LEVELS.length - 1 && save.stars[save.open] > 0) save.open++; }
+    openNext();
+
     function fmt(n) { return Math.round(n).toLocaleString('en-GB'); }
     function birdsLeft() { return queue.length + (cur ? 1 : 0); }
     function showStats() {
@@ -21509,7 +21513,7 @@ requestAnimationFrame(frame);
     showStats(); render();
 
         games.bogies = {
-      reload: function () { Object.keys(save).forEach(function (k) { delete save[k]; }); Object.assign(save, store.get('bogies', null) || {}); save.stars = save.stars || {}; save.open = save.open || 0; selPage = -1; st = 'select'; },   // a cloud save arrived
+      reload: function () { Object.keys(save).forEach(function (k) { delete save[k]; }); Object.assign(save, store.get('bogies', null) || {}); save.stars = save.stars || {}; save.open = save.open || 0; openNext(); selPage = -1; st = 'select'; },   // a cloud save arrived
       enter: function () { active = true; showStats(); run(); },
       leave: function () { active = false; drag = null; stop(); },
       relayout: function () {},
