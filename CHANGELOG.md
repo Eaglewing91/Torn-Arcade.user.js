@@ -8,6 +8,14 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.69.0 — 2026-12-16
+### Added
+- **Ten new Angry Bogies levels (16 to 25):** Eastside Blocks, Rail Yard, Frostbite Lodge, City Hall Steps, The Chop Shop, Cemetery Gates, Pharma Labs, Container Port, Golden Jackpot and The Penthouse. They carry on the same difficulty curve as levels 1 to 15: each hideout is a little wider and tougher than the last, with more thugs and one or two Bogies to spare. Bosses wait on levels 20, 24 and 25.
+- **Level pages:** the level screen shows fifteen levels at a time, with arrows (or ← →) to turn the page.
+
+### Changed
+- Finishing level 15 now opens level 16. Stars and best scores for levels 1 to 15 are kept, and the Total score leaderboard counts all 25 levels.
+
 ## 2.68.0 — 2026-12-04 (server)
 ### Added
 - **Two new Rotfall leaderboards:** Total Kills and Total Boss Kills. They add up every checked online run (Online play and a verified Torn ID), so they start from zero today. Boss kills in a run are capped to what that run's time allows.

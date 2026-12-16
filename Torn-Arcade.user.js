@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.68.0
+// @version      2.69.0
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -712,7 +712,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1, scores: 1, artT: 1, artC: 1, artR: 1, dev: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.68.0';
+  const VERSION = '2.69.0';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -20344,6 +20344,7 @@ requestAnimationFrame(frame);
     function persist() { store.set('bogies', save); }
 
     let Z = 1, PW = 1, WWZ = WW, TF = 1;   // TF: toughness of blocks and thugs on this level   // camera zoom (bigger levels zoom out), launch power and visible world width for this level
+    let selPage = -1;
     let st = 'select', lv = 0, queue = [], cur = null, flyer = null, flyT = 0, calmT = 0, endT = 0, score = 0, thugCount = 0, s2 = 0, s3 = 0;
     let drag = null, kb = null, trail = [], lastTrail = [], trailT = 0, used = false, fuse = 0, hopT = 0, banner = 0, won = false, stars = 0, newBest = false;
     let pending = 0;   // spare-bogie bonus still to be shown (counted for stars even before it appears)
@@ -20537,6 +20538,174 @@ requestAnimationFrame(frame);
         const e2 = B.frame('glass', 38.8, e, 1.8, 1.3, 'wood'); B.thug('small', 38.8, e); B.box('dirty', 38.8, e2, 0.7, 0.9);
         const n1 = B.frame('stone', 42.2, GY, 2.0, 1.6, 'wood'); B.thug('helmet', 42.2, GY);
         const n2 = B.frame('wood', 42.2, n1, 1.8, 1.4, 'glass'); B.thug('small', 42.2, n1); B.thug('small', 42.2, n2);
+      } },
+      // 16-25 (2.69.0): ten more hideouts on the same curve as 1-15. Each is a little wider and tougher than the one
+      // before, with one more thing to think about, and still a bogie or two more than a clean run needs.
+      { name: 'Eastside Blocks', theme: 'westgate', tough: 1.9, zoom: 0.58, birds: ['triple', 'hammer', 'bomb', 'triple', 'hammer', 'bomb', 'triple', 'classic'], build: function () {
+        let y = GY; for (let i = 0; i < 4; i++) y = B.box('wood', 16.4, y, 0.9, 0.9); B.thug('small', 16.4, y);
+        const a1 = B.hall('wood', 22.2, GY, 3, 2.4, 1.8, 'stone', ['small', 'big', 'small']);
+        const a2 = B.hall('glass', 22.2, a1, 2, 2.6, 1.5, 'wood', ['helmet', 'small']);
+        const a3 = B.frame('wood', 22.2, a2, 2.2, 1.3, 'glass'); B.thug('small', 22.2, a2); B.box('dirty', 22.2, a3, 0.7, 0.9);
+        B.box('dirty', 27.2, GY, 0.7, 0.9);
+        const t = B.tower(31.2, GY, [['stone', 3.2, 2.0, 'wood', 'big'], ['wood', 2.8, 1.7, 'stone', 'helmet'], ['wood', 2.4, 1.5, 'wood', 'small'], ['glass', 2.0, 1.3, 'wood', 'helmet'], ['glass', 1.6, 1.2, 'glass', 'small']]);
+        B.box('glass', 31.2, t, 0.8, 0.8);
+        const P = B.plat(36.6, GY, 3.4, 1.8);
+        const c1 = B.frame('stone', 36.6, P, 2.6, 1.8, 'wood'); B.thug('big', 36.6, P);
+        B.frame('glass', 36.6, c1, 2.0, 1.3, 'wood'); B.thug('small', 36.6, c1);
+        const d1 = B.frame('wood', 40.8, GY, 2.2, 1.6, 'glass'); B.thug('big', 40.8, GY);
+        const d2 = B.frame('glass', 40.8, d1, 1.8, 1.3, 'wood'); B.thug('small', 40.8, d1); B.thug('small', 40.8, d2);
+      } },
+      { name: 'Rail Yard', theme: 'industrial', tough: 1.95, zoom: 0.57, birds: ['hammer', 'bomb', 'triple', 'hammer', 'bomb', 'triple', 'hammer', 'classic'], build: function () {
+        const q1 = B.frame('stone', 16.2, GY, 2.0, 1.5, 'wood'); B.thug('helmet', 16.2, GY);
+        const q2 = B.frame('wood', 16.2, q1, 1.6, 1.3, 'wood'); B.thug('small', 16.2, q1); B.box('wood', 16.2, q2, 0.7, 0.7);
+        const P1 = B.plat(22.0, GY, 6.6, 1.0);
+        const c1 = B.hall('wood', 22.0, P1, 3, 2.0, 1.6, 'stone', ['small', 'helmet', 'small']);
+        const c2 = B.frame('glass', 22.0, c1, 2.8, 1.5, 'wood'); B.thug('big', 22.0, c1); B.box('dirty', 22.0, c2, 0.7, 0.9);
+        B.box('dirty', 26.4, GY, 0.7, 0.9);
+        let p1 = GY, p2 = GY; for (let i = 0; i < 5; i++) { p1 = B.box('steel', 28.4, p1, 0.7, 0.9); p2 = B.box('steel', 33.2, p2, 0.7, 0.9); }
+        const deck = B.box('wood', 30.8, p1, 5.6, 0.35);
+        const g1 = B.hall('glass', 30.8, deck, 2, 2.2, 1.4, 'wood', ['helmet', 'small']); B.box('wood', 30.8, g1, 0.8, 0.8);
+        B.thug('big', 30.0, GY); B.thug('helmet', 31.6, GY);
+        const P2 = B.plat(38.0, GY, 5.6, 1.0);
+        const r1 = B.hall('stone', 38.0, P2, 2, 2.4, 1.8, 'wood', ['big', 'helmet']);
+        const r2 = B.frame('wood', 38.0, r1, 2.4, 1.5, 'glass'); B.thug('small', 38.0, r1); B.thug('small', 38.0, r2);
+        let e = GY; for (let i = 0; i < 4; i++) e = B.box('stone', 42.4, e, 0.9, 0.9); B.thug('small', 42.4, e);
+      } },
+      { name: 'Frostbite Lodge', theme: 'snow', tough: 2.0, zoom: 0.57, birds: ['bomb', 'triple', 'hammer', 'bomb', 'triple', 'hammer', 'bomb', 'triple'], build: function () {
+        const i = B.tower(17.4, GY, [['wood', 2.6, 1.6, 'wood', 'big'], ['wood', 2.4, 1.5, 'glass', 'helmet'], ['glass', 2.2, 1.4, 'wood', 'helmet'], ['glass', 2.0, 1.3, 'glass', 'helmet'], ['glass', 1.8, 1.2, 'glass', 'small'], ['glass', 1.6, 1.2, 'wood', 'small']]);
+        B.box('glass', 17.4, i, 0.8, 0.8);
+        B.box('dirty', 21.0, GY, 0.7, 0.9);
+        const P = B.plat(26.4, GY, 8.0, 1.4);
+        const l1 = B.hall('stone', 26.4, P, 3, 2.4, 1.9, 'stone', ['big', 'helmet', 'big']);
+        const l2 = B.hall('wood', 26.4, l1, 2, 2.6, 1.7, 'wood', ['helmet', 'small']);
+        const l3 = B.frame('glass', 26.4, l2, 2.4, 1.4, 'wood'); B.thug('small', 26.4, l2); B.box('dirty', 26.4, l3, 0.7, 0.9);
+        B.box('dirty', 31.8, GY, 0.7, 0.9);
+        const k1 = B.hall('wood', 36.0, GY, 2, 2.6, 1.8, 'wood', ['big', 'small']);
+        const k2 = B.hall('wood', 36.0, k1, 2, 2.4, 1.6, 'stone', ['helmet', 'small']);
+        const k3 = B.frame('glass', 36.0, k2, 2.2, 1.3, 'wood'); B.thug('small', 36.0, k2); B.box('wood', 36.0, k3, 0.8, 0.8);
+        let w1 = GY, w2 = GY; for (let j = 0; j < 3; j++) { w1 = B.box('stone', 41.2, w1, 0.9, 0.9); w2 = B.box('stone', 42.8, w2, 0.9, 0.9); }
+        B.box('wood', 42.0, w1, 2.4, 0.35); B.thug('helmet', 42.0, w1 - 0.35);
+      } },
+      { name: 'City Hall Steps', theme: 'plaza', tough: 2.05, zoom: 0.56, birds: ['hammer', 'bomb', 'triple', 'bomb', 'hammer', 'triple', 'bomb', 'hammer'], build: function () {
+        const g = B.frame('stone', 16.0, GY, 2.2, 1.6, 'wood'); B.thug('helmet', 16.0, GY); B.box('glass', 16.0, g, 0.8, 0.8);
+        const P1 = B.plat(21.0, GY, 4.6, 1.0);
+        const u1 = B.hall('wood', 21.0, P1, 2, 2.0, 1.6, 'stone', ['small', 'helmet']);
+        B.frame('glass', 21.0, u1, 2.0, 1.3, 'wood'); B.thug('small', 21.0, u1);
+        const P2 = B.plat(26.2, GY, 4.6, 2.0);
+        const u2 = B.hall('stone', 26.2, P2, 2, 2.0, 1.7, 'wood', ['big', 'small']);
+        const u2b = B.frame('wood', 26.2, u2, 2.2, 1.4, 'glass'); B.thug('helmet', 26.2, u2); B.box('dirty', 26.2, u2b, 0.7, 0.9);
+        const P3 = B.plat(31.4, GY, 4.6, 3.0);
+        const u3 = B.frame('stone', 31.4, P3, 3.2, 2.0, 'stone'); B.thug('big', 31.4, P3);
+        B.frame('glass', 31.4, u3, 2.2, 1.4, 'wood'); B.thug('small', 31.4, u3);
+        B.box('dirty', 34.6, GY, 0.7, 0.9);
+        const t = B.tower(37.8, GY, [['stone', 3.0, 1.9, 'stone', 'big'], ['wood', 2.6, 1.7, 'wood', 'helmet'], ['wood', 2.2, 1.5, 'glass', 'small'], ['glass', 1.8, 1.3, 'wood', 'small']]);
+        B.box('wood', 37.8, t, 0.8, 0.8);
+        B.box('dirty', 40.4, GY, 0.7, 0.9);
+        const h = B.frame('wood', 42.8, GY, 2.2, 1.6, 'stone'); B.thug('big', 42.8, GY);
+        const h2 = B.frame('glass', 42.8, h, 1.8, 1.3, 'wood'); B.thug('small', 42.8, h); B.thug('helmet', 42.8, h2);
+      } },
+      { name: 'The Chop Shop', theme: 'hideout', tough: 2.1, zoom: 0.55, birds: ['bomb', 'hammer', 'triple', 'bomb', 'hammer', 'triple', 'bomb', 'hammer', 'triple'], build: function () {
+        let w1 = GY, w2 = GY; for (let i = 0; i < 3; i++) { w1 = B.box('stone', 15.8, w1, 0.9, 0.9); w2 = B.box('stone', 17.4, w2, 0.9, 0.9); }
+        B.box('wood', 16.6, w1, 2.4, 0.35); B.thug('helmet', 16.6, w1 - 0.35);
+        B.box('dirty', 19.4, GY, 0.7, 0.9);
+        const g1 = B.hall('stone', 24.8, GY, 3, 2.8, 2.2, 'steel', ['big', 'boss', 'big']);
+        const g2 = B.hall('wood', 24.8, g1, 2, 2.8, 1.8, 'wood', ['helmet', 'helmet']);
+        const g3 = B.frame('glass', 24.8, g2, 2.6, 1.5, 'wood'); B.thug('small', 24.8, g2); B.box('dirty', 24.8, g3, 0.7, 0.9);
+        B.box('dirty', 30.2, GY, 0.7, 0.9);
+        const t = B.tower(33.6, GY, [['steel', 3.0, 1.9, 'stone', 'big'], ['stone', 2.6, 1.7, 'wood', 'helmet'], ['wood', 2.2, 1.5, 'wood', 'small'], ['glass', 1.8, 1.3, 'wood', 'small']]);
+        B.box('glass', 33.6, t, 0.8, 0.8);
+        const r1 = B.hall('wood', 38.6, GY, 2, 2.4, 1.8, 'stone', ['big', 'small']);
+        const r2 = B.frame('wood', 38.6, r1, 2.4, 1.5, 'glass'); B.thug('helmet', 38.6, r1); B.box('dirty', 38.6, r2, 0.7, 0.9);
+        const e1 = B.frame('stone', 43.2, GY, 2.0, 1.6, 'wood'); B.thug('helmet', 43.2, GY);
+        const e2 = B.frame('glass', 43.2, e1, 1.8, 1.3, 'wood'); B.thug('small', 43.2, e1); B.thug('small', 43.2, e2);
+      } },
+      { name: 'Cemetery Gates', theme: 'park', tough: 2.15, zoom: 0.54, birds: ['triple', 'bomb', 'hammer', 'triple', 'bomb', 'hammer', 'triple', 'bomb', 'classic'], build: function () {
+        let p1 = GY, p2 = GY; for (let i = 0; i < 4; i++) { p1 = B.box('stone', 15.8, p1, 0.9, 0.9); p2 = B.box('stone', 18.6, p2, 0.9, 0.9); }
+        const arch = B.box('wood', 17.2, p1, 3.8, 0.35); B.thug('helmet', 17.2, arch); B.thug('small', 17.2, GY);
+        [22.0, 25.6].forEach(function (x, k) {
+          const c = B.frame('stone', x, GY, 2.4, 1.7, 'stone'); B.thug(k ? 'helmet' : 'big', x, GY);
+          const c2 = B.frame('wood', x, c, 1.8, 1.3, 'glass'); B.thug('small', x, c); if (k) B.box('dirty', x, c2, 0.7, 0.9);
+        });
+        B.box('dirty', 23.8, GY, 0.7, 0.9);
+        let y1 = GY, y2 = GY; for (let i = 0; i < 5; i++) { y1 = B.box('wood', 29.4, y1, 0.9, 0.9); y2 = B.box('wood', 34.2, y2, 0.9, 0.9); }
+        const pl = B.box('wood', 31.8, y1, 5.8, 0.35);
+        const hut = B.hall('glass', 31.8, pl, 2, 2.2, 1.4, 'wood', ['big', 'helmet']); B.thug('small', 31.8, hut);
+        B.thug('big', 31.0, GY); B.thug('small', 32.6, GY);
+        const m = B.tower(38.4, GY, [['stone', 3.4, 2.0, 'stone', 'big'], ['stone', 2.8, 1.7, 'wood', 'helmet'], ['wood', 2.2, 1.5, 'wood', 'small'], ['glass', 1.8, 1.3, 'wood', 'small']]);
+        B.box('wood', 38.4, m, 0.8, 0.8);
+        B.box('dirty', 41.4, GY, 0.7, 0.9);
+        const z = B.hall('wood', 44.0, GY, 2, 2.0, 1.6, 'stone', ['small', 'helmet']);
+        B.frame('glass', 44.0, z, 2.0, 1.3, 'wood'); B.thug('small', 44.0, z);
+      } },
+      { name: 'Pharma Labs', theme: 'hospital', tough: 2.2, zoom: 0.53, birds: ['hammer', 'bomb', 'triple', 'hammer', 'bomb', 'triple', 'hammer', 'bomb', 'triple'], build: function () {
+        const P = B.plat(17.0, GY, 3.6, 1.6);
+        const a1 = B.frame('glass', 17.0, P, 2.2, 1.5, 'wood'); B.thug('helmet', 17.0, P);
+        const a2 = B.frame('glass', 17.0, a1, 1.8, 1.3, 'wood'); B.thug('small', 17.0, a1); B.thug('small', 17.0, a2);
+        B.box('dirty', 20.2, GY, 0.7, 0.9);
+        const h1 = B.hall('stone', 26.0, GY, 3, 2.8, 2.0, 'stone', ['big', 'small', 'big']);
+        const h2 = B.hall('wood', 26.0, h1, 3, 2.4, 1.8, 'wood', ['helmet', 'small', 'helmet']);
+        const h3 = B.hall('glass', 26.0, h2, 2, 2.6, 1.5, 'wood', ['small', 'helmet']);
+        const h4 = B.frame('stone', 26.0, h3, 2.4, 1.5, 'stone'); B.thug('big', 26.0, h3); B.box('dirty', 26.0, h4, 0.7, 0.9);
+        B.box('dirty', 31.6, GY, 0.7, 0.9);
+        let y = GY; for (let i = 0; i < 6; i++) y = B.box('stone', 33.6, y, 0.9, 0.9); B.thug('helmet', 33.6, y);
+        const l1 = B.hall('wood', 38.4, GY, 2, 2.6, 1.8, 'stone', ['big', 'small']);
+        const l2 = B.hall('glass', 38.4, l1, 2, 2.4, 1.5, 'wood', ['small', 'helmet']);
+        B.box('wood', 38.4, l2, 0.9, 0.9);
+        const r = B.frame('wood', 43.6, GY, 2.2, 1.5, 'stone'); B.thug('big', 43.6, GY); B.thug('small', 43.6, r);
+        B.box('dirty', 45.8, GY, 0.7, 0.9);
+      } },
+      { name: 'Container Port', theme: 'docks', tough: 2.25, zoom: 0.52, birds: ['triple', 'bomb', 'hammer', 'triple', 'bomb', 'hammer', 'triple', 'bomb', 'hammer'], build: function () {
+        let y = GY; for (let i = 0; i < 4; i++) y = B.box('wood', 15.8, y, 0.9, 0.9); B.thug('small', 15.8, y);
+        const c1 = B.hall('wood', 21.6, GY, 3, 2.4, 1.7, 'steel', ['small', 'helmet', 'big']);
+        const c2 = B.hall('wood', 21.6, c1, 2, 2.6, 1.6, 'wood', ['helmet', 'small']);
+        const c3 = B.frame('glass', 21.6, c2, 2.4, 1.4, 'wood'); B.thug('small', 21.6, c2); B.box('wood', 21.6, c3, 0.9, 0.9);
+        B.box('dirty', 26.4, GY, 0.7, 0.9);
+        let p1 = GY, p2 = GY; for (let i = 0; i < 6; i++) { p1 = B.box('steel', 28.6, p1, 0.7, 0.9); p2 = B.box('steel', 33.8, p2, 0.7, 0.9); }
+        const deck = B.box('wood', 31.2, p1, 6.0, 0.35);
+        const cab = B.frame('glass', 31.2, deck, 2.6, 1.5, 'wood'); B.thug('big', 31.2, deck); B.thug('helmet', 31.2, cab);
+        const u = B.frame('wood', 31.2, GY, 3.0, 1.9, 'stone'); B.thug('big', 31.2, GY); B.thug('small', 31.2, u);
+        B.box('dirty', 35.8, GY, 0.7, 0.9);
+        const t = B.tower(39.2, GY, [['steel', 3.0, 1.9, 'stone', 'big'], ['stone', 2.6, 1.7, 'wood', 'helmet'], ['wood', 2.2, 1.5, 'wood', 'small'], ['glass', 1.8, 1.3, 'wood', 'helmet']]);
+        B.box('glass', 39.2, t, 0.8, 0.8);
+        const s1 = B.frame('wood', 43.4, GY, 2.2, 1.6, 'glass'); B.thug('big', 43.4, GY);
+        const s2 = B.frame('glass', 43.4, s1, 1.8, 1.3, 'wood'); B.thug('small', 43.4, s1); B.thug('helmet', 43.4, s2);
+        let y2 = GY; for (let i = 0; i < 3; i++) y2 = B.box('wood', 46.6, y2, 0.9, 0.9); B.thug('small', 46.6, y2);
+      } },
+      { name: 'Golden Jackpot', theme: 'casino', tough: 2.3, zoom: 0.52, birds: ['bomb', 'triple', 'hammer', 'bomb', 'triple', 'hammer', 'bomb', 'triple', 'hammer'], build: function () {
+        const g1 = B.frame('glass', 16.6, GY, 2.2, 1.5, 'wood'); B.thug('helmet', 16.6, GY);
+        const g2 = B.frame('glass', 16.6, g1, 1.8, 1.3, 'glass'); B.thug('small', 16.6, g1); B.thug('small', 16.6, g2);
+        B.box('dirty', 19.6, GY, 0.7, 0.9);
+        const P = B.plat(26.0, GY, 9.4, 1.2);
+        const m1 = B.hall('stone', 26.0, P, 4, 2.2, 1.9, 'stone', ['small', 'big', 'big', 'small']);
+        const m2 = B.hall('wood', 26.0, m1, 3, 2.2, 1.7, 'wood', ['helmet', 'small', 'helmet']);
+        const m3 = B.hall('wood', 26.0, m2, 2, 2.2, 1.5, 'wood', ['helmet', 'small']);
+        const m4 = B.frame('glass', 26.0, m3, 2.2, 1.4, 'wood'); B.thug('big', 26.0, m3); B.box('dirty', 26.0, m4, 0.7, 0.9);
+        B.box('dirty', 32.4, GY, 0.7, 0.9);
+        const v1 = B.frame('steel', 36.2, GY, 3.2, 2.1, 'stone'); B.thug('boss', 36.2, GY);
+        const v2 = B.frame('wood', 36.2, v1, 2.4, 1.5, 'glass'); B.thug('helmet', 36.2, v1); B.thug('small', 36.2, v2);
+        B.box('dirty', 39.0, GY, 0.7, 0.9);
+        const r = B.tower(42.0, GY, [['stone', 2.8, 1.8, 'steel', 'big'], ['wood', 2.4, 1.6, 'wood', 'helmet'], ['glass', 2.0, 1.4, 'wood', 'small']]);
+        B.box('glass', 42.0, r, 0.8, 0.8);
+        const z = B.frame('wood', 46.0, GY, 2.0, 1.5, 'wood'); B.thug('small', 46.0, GY);
+        const z2 = B.frame('glass', 46.0, z, 1.6, 1.3, 'wood'); B.thug('helmet', 46.0, z); B.thug('small', 46.0, z2);
+      } },
+      { name: 'The Penthouse', theme: 'vault', tough: 2.35, zoom: 0.52, birds: ['bomb', 'hammer', 'triple', 'bomb', 'hammer', 'triple', 'bomb', 'hammer', 'triple', 'bomb'], build: function () {
+        let w1 = GY, w2 = GY; for (let i = 0; i < 3; i++) { w1 = B.box('stone', 15.6, w1, 0.9, 0.9); w2 = B.box('stone', 17.2, w2, 0.9, 0.9); }
+        B.box('wood', 16.4, w1, 2.4, 0.35); B.thug('helmet', 16.4, w1 - 0.35);
+        const a1 = B.hall('wood', 22.0, GY, 3, 2.2, 1.8, 'stone', ['small', 'helmet', 'small']);
+        const a2 = B.hall('glass', 22.0, a1, 2, 2.4, 1.5, 'wood', ['big', 'small']);
+        B.box('dirty', 22.0, a2, 0.7, 0.9);
+        B.box('dirty', 26.6, GY, 0.7, 0.9);
+        const k1 = B.hall('stone', 32.0, GY, 3, 3.0, 2.2, 'steel', ['big', 'boss', 'big']);
+        const k2 = B.hall('stone', 32.0, k1, 3, 2.6, 1.9, 'wood', ['helmet', 'small', 'helmet']);
+        const k3 = B.hall('wood', 32.0, k2, 2, 2.8, 1.8, 'wood', ['small', 'helmet']);
+        const k4 = B.frame('wood', 32.0, k3, 3.2, 2.1, 'glass'); B.thug('boss', 32.0, k3);   // Don Varro, in the penthouse
+        B.box('dirty', 32.0, k4, 0.7, 0.9);
+        B.box('dirty', 38.2, GY, 0.7, 0.9);
+        const t = B.tower(41.2, GY, [['steel', 3.0, 1.9, 'stone', 'big'], ['stone', 2.6, 1.7, 'wood', 'helmet'], ['wood', 2.2, 1.5, 'wood', 'small'], ['glass', 1.8, 1.3, 'wood', 'small']]);
+        B.box('glass', 41.2, t, 0.8, 0.8);
+        const e = B.hall('wood', 45.8, GY, 2, 2.2, 1.7, 'stone', ['big', 'small']);
+        const e2 = B.frame('glass', 45.8, e, 2.2, 1.4, 'wood'); B.thug('helmet', 45.8, e); B.box('dirty', 45.8, e2, 0.7, 0.9);
       } }
     ];
 
@@ -20623,7 +20792,7 @@ requestAnimationFrame(frame);
 
     /* ---------- Levels and turns ---------- */
     function startLevel(i) {
-      lv = i; Z = LEVELS[i].zoom || 1; PW = 1 / Math.sqrt(Z); TF = LEVELS[i].tough || 1; WWZ = WW / Z; bodies = []; arbs = new Map(); nextId = 0; parts = []; floats = []; trail = []; lastTrail = []; score = 0; won = false; newBest = false;
+      lv = i; selPage = Math.floor(i / 15); Z = LEVELS[i].zoom || 1; PW = 1 / Math.sqrt(Z); TF = LEVELS[i].tough || 1; WWZ = WW / Z; bodies = []; arbs = new Map(); nextId = 0; parts = []; floats = []; trail = []; lastTrail = []; score = 0; won = false; newBest = false;
       addBody({ shape: 'box', x: WW / 2, y: GY + 6, hw: 80, hh: 6, mat: 'ground', kind: 'ground', fr: 0.9 });
       LEVELS[i].build();
       damageOn = false;
@@ -21242,10 +21411,15 @@ requestAnimationFrame(frame);
       ot('ANGRY BOGIES', W / 2, 58, 52, '#ffb347', 'center', '#3a1a04');
       ot('Bogie versus the Racket', W / 2, 98, 17, '#ffffff');
       drawBogie(130 / S, 66 / S, 0.75, -0.2, 'classic', 0.3, true); drawThug({ x: (W - 130) / S, y: 66 / S, r: 0.7, a: 0.15, type: 'boss', hp: 1, maxHp: 1, seed: 0.3, hurtT: 0 });
-      const rows = Math.ceil(LEVELS.length / 5), small = rows > 2;
+      // Fifteen levels to a page, so the cards stay the same size however many levels there are.
+      const PER = 15, pages = Math.ceil(LEVELS.length / PER);
+      if (selPage < 0) selPage = Math.min(pages - 1, Math.floor(save.open / PER));
+      selPage = Math.max(0, Math.min(pages - 1, selPage));
+      const rows = Math.ceil(Math.min(LEVELS.length, PER) / 5), small = rows > 2;
       const cw = 150, ch = small ? 94 : 130, gap = 12, x0 = (W - (cw * 5 + gap * 4)) / 2, th = small ? 30 : 50;
       LEVELS.forEach(function (L, i) {
-        const x = x0 + (i % 5) * (cw + gap), y0 = (small ? 112 : 122) + Math.floor(i / 5) * (ch + (small ? 8 : 10)), open = i <= save.open;
+        if (Math.floor(i / PER) !== selPage) return;
+        const j = i % PER, x = x0 + (j % 5) * (cw + gap), y0 = (small ? 112 : 122) + Math.floor(j / 5) * (ch + (small ? 8 : 10)), open = i <= save.open;
         ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 12; roundRect(ctx, x, y0, cw, ch, 12); ctx.fillStyle = open ? '#fbe8c4' : '#6a6a72'; ctx.fill(); ctx.restore();
         roundRect(ctx, x, y0, cw, ch, 12); ctx.lineWidth = 3; ctx.strokeStyle = open ? '#7a4a1c' : '#3a3a42'; ctx.stroke();
         ctx.save(); roundRect(ctx, x + 7, y0 + 7, cw - 14, th, 8); ctx.clip(); ctx.drawImage(bgFor(L.theme), 0, 150, W, 290, x + 7, y0 + 7, cw - 14, th);
@@ -21260,7 +21434,11 @@ requestAnimationFrame(frame);
           btns.push({ x: x, y: y0, w: cw, h: ch, act: function () { startLevel(i); } });
         } else ot('🔒 Locked', x + cw / 2, y0 + th + (small ? 44 : 52), 13, '#e8e8f0', 'center', '#2a2a30');
       });
-      ot('Click a level to play', W / 2, H - 12, 13, '#ffffff');
+      if (pages > 1) {
+        if (selPage > 0) button(4, 238, 32, 46, '‹', function () { selPage--; });
+        if (selPage < pages - 1) button(W - 36, 238, 32, 46, '›', function () { selPage++; }, true);
+        ot('Levels ' + (selPage * PER + 1) + '–' + Math.min(LEVELS.length, selPage * PER + PER) + ' · Click a level to play', W / 2, H - 12, 13, '#ffffff');
+      } else ot('Click a level to play', W / 2, H - 12, 13, '#ffffff');
     }
     function drawEnd() {
       ctx.fillStyle = 'rgba(8,10,20,.55)'; ctx.fillRect(0, 0, W, H);
@@ -21331,7 +21509,7 @@ requestAnimationFrame(frame);
     showStats(); render();
 
         games.bogies = {
-      reload: function () { Object.keys(save).forEach(function (k) { delete save[k]; }); Object.assign(save, store.get('bogies', null) || {}); save.stars = save.stars || {}; save.open = save.open || 0; st = 'select'; },   // a cloud save arrived
+      reload: function () { Object.keys(save).forEach(function (k) { delete save[k]; }); Object.assign(save, store.get('bogies', null) || {}); save.stars = save.stars || {}; save.open = save.open || 0; selPage = -1; st = 'select'; },   // a cloud save arrived
       enter: function () { active = true; showStats(); run(); },
       leave: function () { active = false; drag = null; stop(); },
       relayout: function () {},
@@ -21340,6 +21518,7 @@ requestAnimationFrame(frame);
         const k = keyName(e);
         if (st === 'select') {
           if (/^[0-9]$/.test(k)) { const i = k === '0' ? 9 : Number(k) - 1; if (i < LEVELS.length && i <= save.open && !e.repeat) startLevel(i); return true; }
+          if ((k === 'ArrowLeft' || k === 'ArrowRight') && LEVELS.length > 15) { if (!e.repeat) selPage = Math.max(0, Math.min(Math.ceil(LEVELS.length / 15) - 1, selPage + (k === 'ArrowRight' ? 1 : -1))); return true; }
           return false;
         }
         if (st === 'win' || st === 'lose') {
