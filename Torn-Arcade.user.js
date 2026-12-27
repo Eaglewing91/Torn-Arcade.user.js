@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.69.1
+// @version      2.69.2
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -201,6 +201,10 @@
  *                          "torn-arcade-maps"), so maps open without
  *                          loading. They contain no personal data, are never
  *                          uploaded, and "Clear saved maps" deletes them.
+ *                          If script storage is full, saves (and the
+ *                          settings above) are kept in that same browser
+ *                          storage ("torn-arcade-saves") until there is
+ *                          room again. Also never uploaded.
  * - Data Sharing:          Nobody
  * - Purpose of Use:        Public amusement (games), event notifications
  *                          and timed reminders on the phone
@@ -261,11 +265,35 @@
    * so pages where you never open the phone pay almost nothing. */
   let arcade = null;
   function startArcade() { if (!arcade) arcade = TA_MAIN(); return arcade; }
+  /* Spare save space. In Torn PDA every script shares one small storage, and when it is full new saves are dropped
+     without an error. A save that didn't fit is kept in the browser's own larger storage for torn.com instead
+     (IndexedDB, "torn-arcade-saves") and is read back here before the phone is set up. All local: no requests. */
+  const SPARE = { db: null, had: {}, ready: null };
+  SPARE.ready = new Promise(function (res) {
+    try {
+      const r = indexedDB.open('torn-arcade-saves', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('s'); };
+      r.onerror = r.onblocked = function () { res(); };
+      r.onsuccess = function () {
+        const db = r.result, got = {};
+        db.onversionchange = function () { db.close(); SPARE.db = null; };
+        const c = db.transaction('s').objectStore('s').openCursor();
+        c.onsuccess = function () { const q = c.result; if (q) { got[q.key] = q.value; q.continue(); } else { SPARE.db = db; SPARE.had = got; res(); } };
+        c.onerror = function () { res(); };
+      };
+    } catch (e) { res(); }
+    setTimeout(res, 4000);
+  });
+  SPARE.put = function (k, v, done) {   // done(true) once it is really stored
+    try { const t = SPARE.db.transaction('s', 'readwrite'); t.objectStore('s').put(v, k); t.oncomplete = function () { done(true); }; t.onerror = t.onabort = function () { done(false); }; } catch (e) { done(false); }
+  };
+  SPARE.del = function (k) { try { SPARE.db.transaction('s', 'readwrite').objectStore('s').delete(k); } catch (e) {} };
+  function withArcade(fn) { if (arcade) fn(arcade); else SPARE.ready.then(function () { fn(startArcade()); }); }
   try { taStyle('.ta-launch{position:fixed;left:12px;bottom:12px;z-index:2147482999;display:flex;align-items:center;gap:6px;padding:7px 13px 7px 10px;margin:0;border-radius:999px;border:1px solid #2f7bd1;background:rgba(12,20,31,.92);color:#e6f2ff;font:700 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}.ta-launch[hidden]{display:none}'); } catch (e) {}
   const launcher = document.createElement('button');
   launcher.type = 'button'; launcher.className = 'ta-launch'; launcher.innerHTML = '<span>🎮</span><span>Torn Deck</span>';
   launcher.title = 'Open Torn Deck'; launcher.hidden = true;
-  launcher.addEventListener('click', function () { startArcade().open(); });
+  launcher.addEventListener('click', function () { withArcade(function (a) { a.open(); }); });
   (document.body || document.documentElement).append(launcher);
   /* ================= "Mobile Phone" link in Torn's sidebar =================
    * Copies Torn's own Calendar row so it looks like the other area links, and
@@ -316,7 +344,7 @@
       svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
       svg.innerHTML = '<path fill-rule="evenodd" d="' + PHONE_PATH + '"></path>';
     }
-    a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); startArcade().toggle(); });
+    a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); withArcade(function (p) { p.toggle(); }); });
     anchor.parentNode.insertBefore(row, anchor.nextSibling);
     launcher.hidden = true;
     watchSidebar(anchor);
@@ -361,8 +389,8 @@
   // Torn's maintenance page can reload itself. If the phone was open in this tab moments ago, open it again straight
   // away so you can keep playing. Only this tab's own note is read; nothing is sent anywhere.
   { let was = 0; try { was = +sessionStorage.getItem('ta-phone-open') || 0; } catch (e) {}
-    if (was && Date.now() - was < 30000) setTimeout(function () { startArcade().open(); }, 300); }
-  try { GM_registerMenuCommand('Open Torn Deck', function () { startArcade().open(); }); } catch (e) {}
+    if (was && Date.now() - was < 30000) setTimeout(function () { withArcade(function (a) { a.open(); }); }, 300); }
+  try { GM_registerMenuCommand('Open Torn Deck', function () { withArcade(function (a) { a.open(); }); }); } catch (e) {}
 
   /* ================= The phone and its games (set up on first open) ================= */
   function TA_MAIN() {
@@ -376,15 +404,26 @@
     const rd = function (key, d) {
       try { let v = GM_getValue(key, d); if (typeof v === 'string' && /^[[{]/.test(v)) { try { v = JSON.parse(v); } catch (e) {} } return v === undefined ? d : v; } catch (e) { return d; }
     };
-    const wr = function (key, v) { try { GM_setValue(key, v); return true; } catch (e) { return false; } };
-    let data = rd('arcade', {}); if (!data || typeof data !== 'object') data = {};
+    // Write, then read it back: a full storage can drop a save without saying so. What didn't fit goes to the spare space.
+    const spare = {};   // names whose newest copy is in the spare space
+    const wr = function (key, v) {
+      const js = JSON.stringify(v); let ok = false;
+      try { GM_setValue(key, v); const now = rd(key, undefined); ok = v === undefined || v === null ? now === undefined || now === null : JSON.stringify(now) === js; } catch (e) {}
+      if (ok) { if (spare[key]) { delete spare[key]; SPARE.del(key); } return true; }
+      spare[key] = 1;
+      SPARE.put(key, js === undefined ? 'null' : js, function (kept) { if (!kept && saveWarn) saveWarn(); });
+      return true;
+    };
+    const back = {};
+    Object.keys(SPARE.had).forEach(function (k) { try { back[k] = JSON.parse(SPARE.had[k]); spare[k] = 1; } catch (e) {} });
+    let data = 'arcade' in back ? back.arcade : rd('arcade', {}); if (!data || typeof data !== 'object') data = {};
     if (data.muted === undefined) {                    // carry over the old mute setting
       try { const old = localStorage.getItem('ta-arcade-muted'); if (old !== null) data.muted = JSON.parse(old); } catch (e) {}
     }
     const own = {};
-    Object.keys(OWN).forEach(function (k) { const v = rd('arcade.' + k, undefined); if (v !== undefined) own[k] = v; });
+    Object.keys(OWN).forEach(function (k) { const v = 'arcade.' + k in back ? back['arcade.' + k] : rd('arcade.' + k, undefined); if (v !== undefined) own[k] = v; });
     const main = function (k, v, del) {
-      let cur = rd('arcade', {}); if (!cur || typeof cur !== 'object') cur = {};
+      let cur = spare.arcade ? data : rd('arcade', {}); if (!cur || typeof cur !== 'object') cur = {};
       if (del) delete cur[k]; else cur[k] = v;
       data = cur; wr('arcade', cur);
     };
@@ -403,6 +442,7 @@
       }
     };
   })();
+  let saveWarn = null;    // set below: tells the player when a save could not be kept anywhere
   let storeHook = null;   // set by Cloud saves: notes which game's save just changed
     /* 2.40 fresh start: with the new (optional) global leaderboards, every game except Tornies starts again from zero,
      so everyone is on equal terms. Runs once on each device, before any game loads. Your Tornies save, trade and
@@ -712,7 +752,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1, scores: 1, artT: 1, artC: 1, artR: 1, dev: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.69.1';
+  const VERSION = '2.69.2';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -2252,7 +2292,7 @@
           '<small class="ta-evmsg' + (evState.ok === true ? ' ta-good' : evState.ok === false ? ' ta-bad' : '') + '">' + esc(evState.msg || (store.get('apiKey', '') ? 'Key saved.' : 'No key saved. Generate key 1 or key 2 above, then paste it here.')) + '</small>' +
           '<div class="ta-cheat"><input type="password" class="ta-cheatin ta-keyin" autocomplete="off" spellcheck="false" maxlength="16" placeholder="' + (store.get('apiKey', '') ? '••••••••••••••••' : 'Paste your API key') + '"><button type="button" class="ta-btn" data-set="keySave">Save</button>' + (store.get('apiKey', '') ? '<button type="button" class="ta-danger" data-set="keyDel">Remove</button>' : '') + '</div>' +
           '<table class="ta-tos"><tbody>' +
-            '<tr><td>Data storage</td><td>Only locally (events are shown, never saved; Tornies map images can be saved in this browser\'s storage)</td></tr>' +
+            '<tr><td>Data storage</td><td>Only locally (events are shown, never saved; Tornies map images, and saves when script storage is full, can be kept in this browser\'s storage)</td></tr>' +
             '<tr><td>Data sharing</td><td>Nobody</td></tr>' +
             '<tr><td>Purpose of use</td><td>Public amusement (games), event notifications and timed reminders in Torn Arcade</td></tr>' +
             '<tr><td>Key storage &amp; sharing</td><td>Stored locally / Used only for automation (event and reminder checks while Torn Arcade is open). Never shared.</td></tr>' +
@@ -2653,6 +2693,8 @@
   onPush.innerHTML = '<span class="ta-pushicon">🌐</span><span class="ta-pushtext"><b></b><small></small></span>';
   $(root, '.ta-screen').appendChild(onPush);
   let inboxT = 0, inboxSeen = null, onPushQ = [], onPushT = 0;
+  let warnedAt = 0;
+  saveWarn = function () { if (Date.now() - warnedAt < 300000) return; warnedAt = Date.now(); try { onNote('Not saved', 'Your browser\'s storage is full. Clear some space to keep your progress.'); } catch (e) {} };
   function inboxStart() { if (!inboxT && isOpen) { inboxT = setInterval(inboxPoll, 20000); inboxPoll(); } }
   function inboxStop() { clearInterval(inboxT); inboxT = 0; }
   async function inboxPoll() {
@@ -18441,13 +18483,13 @@ requestAnimationFrame(frame);
     const yes = await yesno('Welcome to Tornies! Claim your welcome gift: a Lv 5 Mossfawn and 3 Energy Bars? (One per player.)');
     closeModal(pop);
     if (!yes || giftClaimed()) return;
-    const mon = makeMon(63, 5);
-    G.flags.betaGift2 = 1; store.set('welcomeGift', true); jingle('get');
+    // Everything goes into the save first, so closing the game part-way through the messages can't lose the gift.
+    const mon = makeMon(63, 5), where = addMon(mon);
+    addItem('energy_bar', 3); G.flags.betaGift2 = 1; saveGame();
+    store.set('welcomeGift', true); jingle('get');
     await say('{P} received a Mossfawn!|A shy fawn with moss on its back. It only trusts people who walk quietly through the forest.');
     await offerNickname(mon);
-    const where = addMon(mon);
     if (where === 'box') await say(monName(mon) + ' was sent to your Tornie Locker.');
-    addItem('energy_bar', 3);
     await say('{P} also received 3 Energy Bars!|Each one gives a Tornie a whole level.');
     saveGame();
   }

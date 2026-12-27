@@ -8,6 +8,11 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.69.2 — 2026-12-27
+### Fixed
+- **Lost saves when storage is full.** Torn PDA gives all scripts one small shared storage, and drops new saves without an error once it's full. Torn Arcade now checks every save and keeps any that didn't fit in the browser's larger storage, on the same device. If neither has room, you're told.
+- **Tornies welcome gift:** it goes into your save straight away, so closing the game during the nickname question no longer loses it.
+
 ## 2.69.1 — 2026-12-16
 ### Fixed
 - **Angry Bogies level 16 stayed locked** for players who had already finished level 15. It now opens as soon as the game loads.
