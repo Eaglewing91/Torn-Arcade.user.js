@@ -8,6 +8,11 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.69.3 — 2026-12-28
+### Fixed
+- **Rotfall showed an empty grey screen in Torn PDA on iPhone.** PDA cancels pages that are built into a script, so Rotfall never loaded. It now loads without needing one.
+- **Rotfall's screen size in Torn PDA:** its styling was ignored there, which would have left the game in a small box. It now fills the screen.
+
 ## 2.69.2 — 2026-12-27
 ### Fixed
 - **Lost saves when storage is full.** Torn PDA gives all scripts one small shared storage, and drops new saves without an error once it's full. Torn Arcade now checks every save and keeps any that didn't fit in the browser's larger storage, on the same device. If neither has room, you're told.

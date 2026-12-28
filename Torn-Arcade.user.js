@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.69.2
+// @version      2.69.3
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -257,7 +257,7 @@
   if (document.getElementById('ta-root')) return;    // only one copy per page
   // Styles this script adds, kept so they can be put back if a page (Torn's maintenance page) rebuilds itself.
   const TA_STYLES = [];
-  function taStyle(css) { let s = null; try { s = GM_addStyle(css); } catch (e) {} TA_STYLES.push({ css: css, el: s && s.nodeType === 1 ? s : null }); return s; }
+  function taStyle(css) { if (Array.isArray(css)) css = css.join(''); let s = null; try { s = GM_addStyle(css); } catch (e) {} TA_STYLES.push({ css: css, el: s && s.nodeType === 1 ? s : null }); return s; }
 
   /* ================= Starter =================
    * On every Torn page only this small part runs: it adds the "Torn Deck" link (or a small floating
@@ -752,7 +752,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1, scores: 1, artT: 1, artC: 1, artR: 1, dev: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.69.2';
+  const VERSION = '2.69.3';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -4687,6 +4687,26 @@ requestAnimationFrame(frame);
 
   }
   /* ROTFALL:END */
+  /* A game that draws in its own frame: put its page (html) in the frame, then call run(window) once.
+     Torn PDA on iPhone cancels pages built into a script (it only lets web addresses load), which left an empty frame,
+     so there, or whenever the page did not arrive, the page is written straight into the empty frame instead. */
+  function gameFrame(frame, box, html, mark, run) {
+    const pda = typeof window.flutter_inappwebview !== 'undefined' || /torn ?pda/i.test(navigator.userAgent);
+    const has = function () { try { return !!frame.contentWindow.document.querySelector(mark); } catch (e) { return false; } };
+    let on = null;   // the page the game is running in
+    const go = function () {
+      const w = frame.contentWindow; if (!w) return;
+      if (!has()) { try { const d = w.document; d.open(); d.write(html); d.close(); } catch (e) { console.error('Torn Arcade frame', e); } }
+      if (!has() || on === w.document) return;
+      on = w.document; run(w);
+    };
+    if (!pda) frame.srcdoc = html;
+    frame.addEventListener('load', go);
+    box.appendChild(frame);
+    if (pda) go();
+    [1000, 3000].forEach(function (t) { setTimeout(go, t); });
+  }
+
   /* ================= Rotfall (a zombie horde survivor) =================
      The game draws in its own frame inside the phone (its own page, so its look and buttons never mix with Torn's).
      Its code runs from Torn Arcade against that frame, because Torn's page security blocks scripts written into a
@@ -4727,14 +4747,11 @@ requestAnimationFrame(frame);
       const boot = { save: store.get('rotfall', null), art: art(), vol: muted ? 0 : volume / 100 };
       frame = document.createElement('iframe');
       frame.setAttribute('title', 'Rotfall');
-      frame.srcdoc = ROTFALL_HTML;
-      frame.addEventListener('load', function () {
-        const w = frame.contentWindow;
+      gameFrame(frame, box, ROTFALL_HTML, '#c', function (w) {
         try { w.RF = boot; ROTFALL_GAME(w, w.document, bridge, w.location, w.requestAnimationFrame.bind(w)); } catch (e) { console.error('Rotfall', e); return; }
         ready = true; audio(); prizes();
         setTimeout(function () { try { frame.focus(); } catch (e) {} }, 50);
       });
-      box.appendChild(frame);
     };
     // What the game tells the phone
     const bridge = { postMessage: function (m) {
