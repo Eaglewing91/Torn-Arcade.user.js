@@ -452,7 +452,7 @@ const stOpen=i=>i===0||(prog(STAGES[i-1].id)>=1&&!payLocked(i));
 /* ---------------- audio ---------------- */
 let RFV=(window.RF&&window.RF.vol!==undefined)?window.RF.vol:1;let AC=null,master=null,sfxG=null,musG=null,nbuf=null;const last={};
 function initAudio(){
-  if(AC){if(AC.state==='suspended'&&!document.hidden)AC.resume().catch(()=>{});return;}
+  if(AC){if(AC.state!=='running'&&!document.hidden)AC.resume().catch(()=>{});return;}
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
     const comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.2;comp.connect(AC.destination);

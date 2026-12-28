@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Arcade
 // @namespace    https://github.com/Eaglewing91
-// @version      2.69.3
+// @version      2.69.4
 // @description  Adds a Torn Deck link to Torn's sidebar that opens a handheld console (or a mobile phone) with nine game apps: Tornies (a creature-collecting RPG), Angry Bogies (a slingshot physics game), Faction Defence (a tower defence game), Anton's Egg Dash (an endless rooftop runner), Torn Territories (a district-building board game), Chess (against the computer or online), Flappy Torn, Tornie Triad (a card game with your Tornies) and Rotfall (a zombie horde survivor). Illustrated Tornie and character art (and the Faction Defence maps, Egg Dash and Torn Territories artwork) comes from two optional companion scripts (Torn Arcade - Tornies Art, Torn Arcade - Character Art). Optional event notifications use the official Torn API (api.torn.com) with your own key; no other requests are made.
 // @author       Eaglewing [571041]
 // @copyright    2026, Eaglewing [571041]. All rights reserved.
@@ -268,7 +268,7 @@
   /* Spare save space. In Torn PDA every script shares one small storage, and when it is full new saves are dropped
      without an error. A save that didn't fit is kept in the browser's own larger storage for torn.com instead
      (IndexedDB, "torn-arcade-saves") and is read back here before the phone is set up. All local: no requests. */
-  const SPARE = { db: null, had: {}, ready: null };
+  const SPARE = { db: null, had: {}, ready: null, last: {} };
   SPARE.ready = new Promise(function (res) {
     try {
       const r = indexedDB.open('torn-arcade-saves', 1);
@@ -284,8 +284,22 @@
     } catch (e) { res(); }
     setTimeout(res, 4000);
   });
-  SPARE.put = function (k, v, done) {   // done(true) once it is really stored
-    try { const t = SPARE.db.transaction('s', 'readwrite'); t.objectStore('s').put(v, k); t.oncomplete = function () { done(true); }; t.onerror = t.onabort = function () { done(false); }; } catch (e) { done(false); }
+  // done(true) once it is really stored. iPhones can cut this storage off in the background, so a write that fails or
+  // never answers is tried once more on a new connection.
+  SPARE.put = function (k, v, done, again) {
+    let over = false;
+    const end = function (ok) {
+      if (over) return; over = true;
+      if (ok || again) { done(ok); return; }
+      try {
+        const r = indexedDB.open('torn-arcade-saves', 1), t = setTimeout(function () { if (r) { r.onsuccess = null; done(false); } }, 3000);
+        r.onupgradeneeded = function () { r.result.createObjectStore('s'); };
+        r.onerror = function () { clearTimeout(t); done(false); };
+        r.onsuccess = function () { clearTimeout(t); SPARE.db = r.result; SPARE.put(k, SPARE.last[k], done, true); };
+      } catch (e) { done(false); }
+    };
+    SPARE.last[k] = v;   // the newest version, in case a retry finishes after a later save
+    try { const t = SPARE.db.transaction('s', 'readwrite'); t.objectStore('s').put(v, k); t.oncomplete = function () { end(true); }; t.onerror = t.onabort = function () { end(false); }; setTimeout(function () { end(false); }, 3000); } catch (e) { end(false); }
   };
   SPARE.del = function (k) { try { SPARE.db.transaction('s', 'readwrite').objectStore('s').delete(k); } catch (e) {} };
   function withArcade(fn) { if (arcade) fn(arcade); else SPARE.ready.then(function () { fn(startArcade()); }); }
@@ -752,7 +766,7 @@
   const DEV_APP = { id: 'dev', name: 'Dev', title: 'Dev · Gifts and trades', icon: '🛠️', bg: ['#5a6676', '#2a323e'] };   // shown only to the developer
   const LAND_APPS = { pocket: 1, flappy: 1, bogies: 1, defence: 1, eggdash: 1, territories: 1 };   // apps that turn the phone sideways
   const DECK_WIDE = { rotfall: 1, triad: 1, chess: 1, settings: 1, scores: 1, artT: 1, artC: 1, artR: 1, dev: 1 };   // apps that stay upright on the phone but use the whole Torn Deck screen
-  const VERSION = '2.69.3';
+  const VERSION = '2.69.4';
   // Check for updates just opens the install link in a new tab. Tampermonkey compares versions and offers Update or Reinstall;
   // the script itself makes no request.
   const UPDATE_URL = 'https://github.com/Eaglewing91/Torn-Arcade.user.js/raw/main/Torn-Arcade.user.js';
@@ -3609,7 +3623,7 @@ const stOpen=i=>i===0||(prog(STAGES[i-1].id)>=1&&!payLocked(i));
 /* ---------------- audio ---------------- */
 let RFV=(window.RF&&window.RF.vol!==undefined)?window.RF.vol:1;let AC=null,master=null,sfxG=null,musG=null,nbuf=null;const last={};
 function initAudio(){
-  if(AC){if(AC.state==='suspended'&&!document.hidden)AC.resume().catch(()=>{});return;}
+  if(AC){if(AC.state!=='running'&&!document.hidden)AC.resume().catch(()=>{});return;}
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
     const comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.2;comp.connect(AC.destination);
@@ -13188,6 +13202,7 @@ requestAnimationFrame(frame);
     const rest = dk.slice(IW_ART.length + 1), id = rest.split(/[:@]/)[0], v = IW_MAPV[id], at = rest.match(/^[^:@]+@(\d+):/);
     return v ? !!at && +at[1] === v : !at;
   }
+  function iwDbLost() { try { if (IWDB.db) IWDB.db.close(); } catch (e) {} IWDB.db = null; IWDB.keys = {}; IWDB.state = 0; }
   function iwDbOpen() {
     if (IWDB.state || !iwDbOn()) return; IWDB.state = 1;
     try {
@@ -13195,7 +13210,7 @@ requestAnimationFrame(frame);
       r.onupgradeneeded = function () { r.result.createObjectStore('chunks'); };
       r.onerror = function () { IWDB.state = 3; };
       r.onsuccess = function () {
-        IWDB.db = r.result;
+        IWDB.db = r.result; IWDB.db.onclose = iwDbLost;
         const tx = IWDB.db.transaction('chunks', 'readwrite'), os = tx.objectStore('chunks'), q = os.getAllKeys();
         q.onsuccess = function () { (q.result || []).forEach(function (k) { if (iwDbCurrent(k)) IWDB.keys[k] = 1; else os.delete(k); }); IWDB.state = 2; };
         q.onerror = function () { IWDB.state = 2; };
@@ -13208,6 +13223,9 @@ requestAnimationFrame(frame);
     if (!iwDbHas(m, cx, cy) || IWDB.reading[k] || IWC.chunks[k]) return;
     IWDB.reading[k] = 1;
     const fail = function () { delete IWDB.reading[k]; delete IWDB.keys[dk]; };
+    // iPhones can cut this storage off while the app is in the background, and then a read never answers. Don't wait
+    // for it: draw the maps instead, and open the storage again on the next map.
+    setTimeout(function () { if (IWDB.reading[k]) { fail(); if (IWDB.state === 2) iwDbLost(); } }, 2500);
     try {
       const q = IWDB.db.transaction('chunks', 'readonly').objectStore('chunks').get(dk);
       q.onerror = fail;
@@ -13232,8 +13250,8 @@ requestAnimationFrame(frame);
       try {
         const tx = IWDB.db.transaction('chunks', 'readwrite'); tx.objectStore('chunks').put(blob, dk);
         tx.oncomplete = function () { IWDB.keys[dk] = 1; if (done) done(); };
-        tx.onerror = function () { if (done) done(); };
-      } catch (e) { if (done) done(); }
+        tx.onerror = tx.onabort = function () { if (done) done(); };
+      } catch (e) { iwDbLost(); if (done) done(); }
     };
     try { canvas.toBlob(function (b) { if (b && b.type === 'image/webp') put(b); else canvas.toBlob(put, 'image/jpeg', 0.88); }, 'image/webp', 0.86); } catch (e) { if (done) done(); }
   }
@@ -13257,6 +13275,7 @@ requestAnimationFrame(frame);
     IW_PREP.on = true; IW_PREP.list = iwPrepList(); IW_PREP.i = 0; IW_PREP.it = null;
     const tick = function () {
       if (!IW_PREP.on) return;
+      if (IWDB.state === 0) iwDbOpen();
       if (IWDB.state === 1 || IWDB.state === 0) { IW_PREP.timer = setTimeout(tick, 200); return; }
       if (IWDB.state === 3 || !iwDbOn()) { IW_PREP.on = false; if (IW_PREP.cb) IW_PREP.cb({ error: true }); return; }
       const playing = active && scene === worldScene;
@@ -25391,6 +25410,7 @@ requestAnimationFrame(frame);
       // game screen
       '.ta-ch-game{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:8px}',
       '.ta-ch.ta-ch-narrow .ta-ch-game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow-y:auto}',
+      '.ta-ch.ta-ch-short .ta-ch-game{grid-template-columns:minmax(0,1fr) minmax(150px,34%)}',
       '.ta-ch-boardwrap{position:relative;min-width:0;min-height:0;display:grid;place-items:center}',
       '.ta-ch-board{position:relative;width:var(--bs);height:var(--bs);border-radius:8px;box-shadow:0 0 0 6px #3a2a1c,0 0 0 8px #6b4f34,0 10px 30px rgba(0,0,0,.55);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}',
       '.ta-ch-sq{position:absolute;width:12.5%;height:12.5%}',
@@ -25473,7 +25493,8 @@ requestAnimationFrame(frame);
     function xy(i) { const r = Math.floor(i / 8), f = i % 8; return flip ? [7 - f, 7 - r] : [f, r]; }
     function render() {
       const s = S(); if (!s || Q('game').hidden) return;
-      box.classList.toggle('ta-ch-narrow', box.clientWidth < 620);
+      const wd = box.clientWidth, short = wd < 620 && wd > box.clientHeight * 1.2;
+      box.classList.toggle('ta-ch-short', short); box.classList.toggle('ta-ch-narrow', wd < 620 && !short);
       const b = Q('board'), size = boardSize(), inf = info(), last = s.moves[s.moves.length - 1], mine = myMove();
       b.style.setProperty('--bs', size + 'px');
       let h = '';

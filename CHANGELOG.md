@@ -8,6 +8,13 @@ Every Torn Arcade update since 2.2.0, newest first. Dates are in TCT (Torn City 
 
 ---
 
+## 2.69.4 — 2026-12-28
+### Fixed
+- **Tornies could stay on "Loading map…" for ever**, mostly on iPhones after switching to another app. If the saved map pictures don't answer, the map is now drawn again instead.
+- **Chess on a phone held sideways:** the bottom of the board was off the screen. The whole board now fits, with the moves beside it.
+- **Rotfall's sound** comes back after another app has used the speaker on iPhones.
+- **Saves kept in the browser's larger storage** are tried again if a phone cut that storage off in the background.
+
 ## 2.69.3 — 2026-12-28
 ### Fixed
 - **Rotfall showed an empty grey screen in Torn PDA on iPhone.** PDA cancels pages that are built into a script, so Rotfall never loaded. It now loads without needing one.
